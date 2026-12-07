@@ -25,6 +25,10 @@ const issueSchema = new mongoose.Schema(
             type: String,
             default: ""
         },
+        imageUrls: {
+            type: [String],
+            default: []
+        },
 
         category: {
             type: String,

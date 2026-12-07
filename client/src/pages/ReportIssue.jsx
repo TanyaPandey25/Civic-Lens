@@ -24,6 +24,15 @@ const floors = Array.from({ length: 7 }, (_, index) =>
     String(index + 1)
 );
 
+const MAX_IMAGES = 4;
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+const ALLOWED_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+];
+
 function ReportIssue() {
     const { token } = useAuth();
 
@@ -32,31 +41,32 @@ function ReportIssue() {
     const [floor, setFloor] = useState("");
     const [classroom, setClassroom] = useState("");
 
-    const [image, setImage] = useState(null);
-    const [previewUrl, setPreviewUrl] = useState("");
+    const [images, setImages] = useState([]);
+    const [previewUrls, setPreviewUrls] = useState([]);
+    const [isDragging, setIsDragging] = useState(false);
+
     const [message, setMessage] = useState("");
     const [messageType, setMessageType] = useState("success");
     const [submitting, setSubmitting] = useState(false);
 
-    // Generate classroom names according to the selected floor.
-    // Example: Floor 1 -> CR-101 to CR-108.
     const classrooms = floor
         ? Array.from({ length: 8 }, (_, index) =>
             `CR-${floor}0${index + 1}`
         )
         : [];
 
+    // Generate preview URLs whenever the selected images change.
     useEffect(() => {
-        if (!image) {
-            setPreviewUrl("");
-            return;
-        }
+        const urls = images.map(image =>
+            URL.createObjectURL(image)
+        );
 
-        const url = URL.createObjectURL(image);
-        setPreviewUrl(url);
+        setPreviewUrls(urls);
 
-        return () => URL.revokeObjectURL(url);
-    }, [image]);
+        return () => {
+            urls.forEach(url => URL.revokeObjectURL(url));
+        };
+    }, [images]);
 
     const handleBuildingChange = (event) => {
         setBuilding(event.target.value);
@@ -71,41 +81,80 @@ function ReportIssue() {
         setMessage("");
     };
 
-    const handleImageChange = (event) => {
-        const file = event.target.files[0];
+    // Validate and add multiple images.
+    const handleImages = (files) => {
+        const selectedFiles = Array.from(files);
 
-        if (!file) return;
+        if (selectedFiles.length === 0) return;
 
-        const allowedTypes = [
-            "image/jpeg",
-            "image/png",
-            "image/webp"
-        ];
-
-        if (!allowedTypes.includes(file.type)) {
+        if (images.length + selectedFiles.length > MAX_IMAGES) {
             setMessageType("error");
-            setMessage("Please upload a JPG, PNG or WEBP image.");
-            event.target.value = "";
+            setMessage(
+                `You can upload a maximum of ${MAX_IMAGES} images per report. You already have ${images.length} selected.`
+            );
             return;
         }
 
-        if (file.size > 5 * 1024 * 1024) {
-            setMessageType("error");
-            setMessage("Image size must not exceed 5 MB.");
-            event.target.value = "";
-            return;
+        for (const file of selectedFiles) {
+            if (!ALLOWED_TYPES.includes(file.type)) {
+                setMessageType("error");
+                setMessage(
+                    `${file.name}: Only JPG, PNG and WEBP images are allowed.`
+                );
+                return;
+            }
+
+            if (file.size > MAX_IMAGE_SIZE) {
+                setMessageType("error");
+                setMessage(
+                    `${file.name}: Image size must not exceed 5 MB.`
+                );
+                return;
+            }
         }
+
+        setImages(previousImages => [
+            ...previousImages,
+            ...selectedFiles
+        ]);
 
         setMessage("");
-        setImage(file);
     };
 
-    const removeImage = () => {
-        setImage(null);
+    // Handle images selected through the file browser.
+    const handleImageChange = (event) => {
+        handleImages(event.target.files);
+        event.target.value = "";
+    };
 
-        const input = document.getElementById("issue-image");
+    // Allow files to be dragged into the upload area.
+    const handleDragOver = (event) => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+        setIsDragging(true);
+    };
 
-        if (input) input.value = "";
+    const handleDragLeave = (event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+            setIsDragging(false);
+        }
+    };
+
+    const handleDrop = (event) => {
+        event.preventDefault();
+        setIsDragging(false);
+        handleImages(event.dataTransfer.files);
+    };
+
+    // Remove one image without affecting the others.
+    const removeImage = (indexToRemove) => {
+        setImages(previousImages =>
+            previousImages.filter(
+                (_, index) => index !== indexToRemove
+            )
+        );
+
+        setMessage("");
     };
 
     const handleSubmit = async (event) => {
@@ -129,9 +178,9 @@ function ReportIssue() {
             formData.append("description", description);
             formData.append("location", location);
 
-            if (image) {
-                formData.append("image", image);
-            }
+            images.forEach(image => {
+                formData.append("images", image);
+            });
 
             const response = await axios.post(
                 `${API}/reports`,
@@ -152,10 +201,9 @@ function ReportIssue() {
             setBuilding("");
             setFloor("");
             setClassroom("");
-            setImage(null);
+            setImages([]);
 
             const input = document.getElementById("issue-image");
-
             if (input) input.value = "";
 
         } catch (error) {
@@ -309,7 +357,7 @@ function ReportIssue() {
                         </select>
 
                         <label htmlFor="issue-image">
-                            Photograph
+                            Photographs
                             <span className="optional-text">
                                 {" "}(Optional)
                             </span>
@@ -319,18 +367,30 @@ function ReportIssue() {
 
                             <label
                                 htmlFor="issue-image"
-                                className="image-upload-box"
+                                className={`image-upload-box ${
+                                    isDragging ? "dragging" : ""
+                                }`}
+                                onDragOver={handleDragOver}
+                                onDragLeave={handleDragLeave}
+                                onDrop={handleDrop}
                             >
                                 <Upload size={23} />
 
                                 <strong>
-                                    {image
-                                        ? "Choose another photograph"
-                                        : "Choose a photograph"}
+                                    {isDragging
+                                        ? "Drop your photographs here"
+                                        : images.length > 0
+                                            ? "Choose or drag more photographs"
+                                            : "Choose or drag photographs here"
+                                    }
                                 </strong>
 
                                 <span>
-                                    JPG, PNG or WEBP · Maximum 5 MB
+                                    JPG, PNG or WEBP · Maximum 5 MB each
+                                </span>
+
+                                <span>
+                                    {images.length} / {MAX_IMAGES} images selected
                                 </span>
                             </label>
 
@@ -339,33 +399,47 @@ function ReportIssue() {
                                 type="file"
                                 accept="image/jpeg,image/png,image/webp"
                                 onChange={handleImageChange}
+                                multiple
                                 hidden
                             />
 
-                            {previewUrl && (
+                            {images.length > 0 && (
                                 <div className="image-preview">
 
                                     <div className="preview-heading">
                                         <span>
                                             <ImageIcon size={14} />
-                                            Image preview
+                                            Image previews ({images.length})
                                         </span>
-
-                                        <button
-                                            type="button"
-                                            onClick={removeImage}
-                                            aria-label="Remove image"
-                                            className="remove-image-button"
-                                        >
-                                            <X size={14} />
-                                            Remove
-                                        </button>
                                     </div>
 
-                                    <img
-                                        src={previewUrl}
-                                        alt="Preview of the reported issue"
-                                    />
+                                    <div className="image-preview-grid">
+
+                                        {images.map((image, index) => (
+                                            <div
+                                                className="image-preview-item"
+                                                key={`${image.name}-${index}`}
+                                            >
+                                                {previewUrls[index] && (
+                                                    <img
+                                                        src={previewUrls[index]}
+                                                        alt={`Preview ${index + 1} of the reported issue`}
+                                                    />
+                                                )}
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeImage(index)}
+                                                    aria-label={`Remove image ${index + 1}`}
+                                                    className="remove-image-button"
+                                                >
+                                                    <X size={14} />
+                                                    Remove
+                                                </button>
+                                            </div>
+                                        ))}
+
+                                    </div>
 
                                 </div>
                             )}

@@ -1128,6 +1128,17 @@ textarea {
   border-color: var(--teal);
 }
 
+.image-upload-box.dragging {
+  background: var(--jade-light);
+  border: 2px dashed var(--teal);
+  transform: scale(1.01);
+  box-shadow: 0 0 0 3px rgba(154, 185, 165, 0.2);
+}
+
+.image-upload-box.dragging strong {
+  color: var(--teal);
+}
+
 .upload-icon {
   color: var(--teal);
   font-size: 24px;
@@ -1143,22 +1154,73 @@ textarea {
   font-size: 10px;
 }
 
+
 .image-preview {
-  margin-top: 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
+    margin-top: 14px;
+    padding: 12px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
 }
 
-.image-preview img {
-  width: 100%;
-  max-height: 260px;
-  object-fit: contain;
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  border-radius: 5px;
+.image-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
 }
+
+.image-preview-item {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--bg-raised);
+}
+
+.image-preview-item img {
+    display: block;
+    width: 100%;
+    height: 130px;
+    object-fit: cover;
+}
+
+.image-preview-item .remove-image-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    padding: 8px;
+    border: none;
+    border-top: 1px solid var(--border-strong);
+    background: var(--bg-raised);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 11px;
+    transition: var(--transition);
+}
+
+.image-preview-item .remove-image-button:hover {
+    color: #C44F4F;
+    background: var(--surface-soft);
+}
+
+.preview-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--forest);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.preview-heading span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
 
 .remove-image-button {
   padding: 7px 12px;

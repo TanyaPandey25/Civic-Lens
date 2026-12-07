@@ -50,7 +50,8 @@ const storage = multer.diskStorage({
 const upload = multer({
     storage,
     limits: {
-        fileSize: 5 * 1024 * 1024
+        fileSize: 5 * 1024 * 1024,
+        files: 4
     },
     fileFilter: (req, file, callback) => {
         const allowedTypes = [
@@ -250,6 +251,9 @@ const formatIssue = (issue, reportCount = 1) => ({
     reportCount,
     status: issue.status,
     imageUrl: issue.imageUrl || "",
+    imageUrls: issue.imageUrls?.length
+        ? issue.imageUrls
+        : (issue.imageUrl ? [issue.imageUrl] : []),
     createdAt: issue.createdAt,
     updatedAt: issue.updatedAt
 });
@@ -327,7 +331,7 @@ app.post(
     "/api/reports",
     authenticateToken,
     (req, res, next) => {
-        upload.single("image")(req, res, (error) => {
+        upload.array("images", 4)(req, res, (error) => {
             if (error) {
                 return res.status(400).json({
                     success: false,
@@ -341,6 +345,8 @@ app.post(
     async (req, res) => {
         let issueCreated = false;
 
+        const uploadedFiles = req.files || [];
+
         try {
             const {
                 description,
@@ -353,9 +359,9 @@ app.post(
                 typeof location !== "string" ||
                 !location.trim()
             ) {
-                if (req.file) {
-                    removeUploadedFile(req.file.filename);
-                }
+                uploadedFiles.forEach(file => {
+                    removeUploadedFile(file.filename);
+                });
 
                 return res.status(400).json({
                     success: false,
@@ -365,8 +371,14 @@ app.post(
 
             const cleanedDescription = description.trim();
 
-            const imageUrl = req.file
-                ? `/uploads/${req.file.filename}`
+            const imageUrls = uploadedFiles.map(
+                file => `/uploads/${file.filename}`
+            );
+
+            // Keep the first image in imageUrl for compatibility
+            // with existing parts of CivicLens
+            const imageUrl = imageUrls.length > 0
+                ? imageUrls[0]
                 : "";
 
             // Automatically determine category from description
@@ -379,6 +391,7 @@ app.post(
                 category,
                 severity: "Low",
                 imageUrl,
+                imageUrls,
 
                 // Save the ID of the logged-in user
                 createdBy: req.user.id
@@ -401,8 +414,10 @@ app.post(
             });
 
         } catch (error) {
-            if (req.file && !issueCreated) {
-                removeUploadedFile(req.file.filename);
+            if (!issueCreated) {
+                uploadedFiles.forEach(file => {
+                    removeUploadedFile(file.filename);
+                });
             }
 
             console.error("Create issue error:", error.message);
@@ -620,7 +635,12 @@ app.delete(
                 });
             }
 
-            removeUploadedFile(issue.imageUrl);
+            // Delete all images associated with this issue
+            const imageUrls = issue.imageUrls?.length
+                ? issue.imageUrls
+                : (issue.imageUrl ? [issue.imageUrl] : []);
+
+            imageUrls.forEach(removeUploadedFile);
 
             // Recalculate severity after deletion
             await getIssuesWithCalculatedSeverity();
