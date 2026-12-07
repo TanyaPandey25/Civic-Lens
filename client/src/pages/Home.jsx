@@ -8,7 +8,9 @@ import {
     Layers3,
     Search,
     Wrench,
-    CircleCheck
+    CircleCheck,
+    X,
+    BarChart3
 } from "lucide-react";
 
 import { Canvas } from "@react-three/fiber";
@@ -22,6 +24,8 @@ const STATUSES = [
     "Action Taken",
     "Resolved"
 ];
+
+const SEVERITIES = ["Low", "Medium", "High"];
 
 const JOURNEY_CARDS = [
     {
@@ -74,12 +78,69 @@ const JOURNEY_CARDS = [
     }
 ];
 
+// STATISTICS BAR CHART
+
+function StatisticsChart({ title, subtitle, items, animated }) {
+    const maximum = Math.max(...items.map(item => item.value), 1);
+
+    return (
+        <section className="statistics-chart">
+            <div className="statistics-chart-heading">
+                <h3>{title}</h3>
+                <p>{subtitle}</p>
+            </div>
+
+            {items.length === 0 ? (
+                <p className="statistics-empty">
+                    No data available yet.
+                </p>
+            ) : (
+                <div className="statistics-chart-scroll">
+                    <div className="statistics-bars">
+                        {items.map((item, index) => {
+                            const height = item.value > 0
+                                ? (item.value / maximum) * 100
+                                : 0;
+
+                            return (
+                                <div
+                                    className="statistics-bar-item"
+                                    key={`${item.label}-${index}`}
+                                >
+                                    <span className="statistics-bar-value">
+                                        {item.value}
+                                    </span>
+
+                                    <div className="statistics-bar-track">
+                                        <div
+                                            className="statistics-bar-fill"
+                                            style={{
+                                                height: animated
+                                                    ? `${height}%`
+                                                    : "0%",
+                                                transitionDelay: `${index * 65}ms`
+                                            }}
+                                        />
+                                    </div>
+
+                                    <span className="statistics-bar-label">
+                                        {item.label}
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+        </section>
+    );
+}
+
 // 3D PLUMBER COMPANION
 
 function PlumberCompanion() {
     return (
         <div className="hero-companion">
-
             <div className="companion-model">
                 <Canvas
                     camera={{
@@ -119,7 +180,6 @@ function PlumberCompanion() {
                     Let's get it fixed!
                 </p>
             </div>
-
         </div>
     );
 }
@@ -128,6 +188,10 @@ function Home() {
     const [issues, setIssues] = useState([]);
     const [count, setCount] = useState(null);
     const [displayCount, setDisplayCount] = useState(0);
+
+    const [isStatisticsOpen, setIsStatisticsOpen] = useState(false);
+    const [activeChart, setActiveChart] = useState(null);
+    const [areBarsAnimated, setAreBarsAnimated] = useState(false);
 
     const displayedCountRef = useRef(0);
     const carouselRef = useRef(null);
@@ -208,6 +272,53 @@ function Home() {
         return () => cancelAnimationFrame(animationFrame);
     }, [count]);
 
+    // Restart the selected chart animation every time it opens
+    useEffect(() => {
+        if (!activeChart) {
+            setAreBarsAnimated(false);
+            return;
+        }
+
+        setAreBarsAnimated(false);
+
+        let secondFrame;
+
+        const firstFrame = requestAnimationFrame(() => {
+            secondFrame = requestAnimationFrame(() => {
+                setAreBarsAnimated(true);
+            });
+        });
+
+        return () => {
+            cancelAnimationFrame(firstFrame);
+
+            if (secondFrame) {
+                cancelAnimationFrame(secondFrame);
+            }
+        };
+    }, [activeChart]);
+
+    // Close the chart first, then the Statistics popup using Escape
+    useEffect(() => {
+        if (!isStatisticsOpen) return;
+
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                if (activeChart) {
+                    setActiveChart(null);
+                } else {
+                    setIsStatisticsOpen(false);
+                }
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [isStatisticsOpen, activeChart]);
+
     // Automatically move the carousel continuously
     useEffect(() => {
         const carousel = carouselRef.current;
@@ -236,11 +347,9 @@ function Home() {
                 !isCarouselHovered.current &&
                 !isManuallyPaused
             ) {
-                // Automatic movement speed: 25 pixels per second
                 carousel.scrollLeft += delta * 0.025;
             }
 
-            // Reset at the halfway point for a seamless loop
             const loopWidth = carousel.scrollWidth / 2;
 
             if (loopWidth > 0) {
@@ -279,11 +388,8 @@ function Home() {
 
         if (loopWidth <= 0) return;
 
-        // Pause automatic movement briefly during manual navigation
         manualPauseUntil.current = performance.now() + 450;
 
-        // Wrap to the duplicate set when moving backwards
-        // from the beginning
         if (
             direction < 0 &&
             carousel.scrollLeft <= 1
@@ -291,10 +397,8 @@ function Home() {
             carousel.scrollLeft = loopWidth;
         }
 
-        // Move by exactly one card
         carousel.scrollLeft += direction * cardWidth;
 
-        // Keep the scroll position inside the seamless loop
         if (carousel.scrollLeft >= loopWidth) {
             carousel.scrollLeft -= loopWidth;
         }
@@ -335,6 +439,33 @@ function Home() {
     const inProgressCount =
         statusCounts["Under Investigation"] +
         statusCounts["Action Taken"];
+
+    // Dynamic category statistics
+    const categoryCounts = Object.entries(
+        issues.reduce((result, issue) => {
+            const category = issue.category?.trim() || "Uncategorized";
+
+            result[category] = (result[category] || 0) + 1;
+
+            return result;
+        }, {})
+    )
+        .map(([label, value]) => ({ label, value }))
+        .sort((a, b) => b.value - a.value);
+
+    // Severity statistics
+    const severityCounts = SEVERITIES.map(severity => ({
+        label: severity,
+        value: issues.filter(
+            issue =>
+                issue.severity?.toLowerCase() === severity.toLowerCase()
+        ).length
+    }));
+
+    const statusChartData = STATUSES.map(status => ({
+        label: status,
+        value: statusCounts[status]
+    }));
 
     // Statistics displayed on the six journey cards
     const cardMetrics = [
@@ -385,9 +516,7 @@ function Home() {
                         className="journey-card"
                         key={`${isDuplicate ? "duplicate-" : ""}${stage.number}`}
                     >
-
                         <div className={`journey-card-visual journey-visual-${index + 1}`}>
-
                             <div className="journey-visual-top">
                                 <span>
                                     CIVICLENS / {stage.number}
@@ -397,7 +526,6 @@ function Home() {
                             </div>
 
                             <div className="journey-visual-main">
-
                                 <span className={`journey-visual-value ${
                                     metric.isText ? "is-text" : ""
                                 }`}>
@@ -407,7 +535,6 @@ function Home() {
                                 <span className="journey-visual-label">
                                     {metric.label}
                                 </span>
-
                             </div>
 
                             <div className="journey-visual-lines">
@@ -419,11 +546,9 @@ function Home() {
                             <span className="journey-visual-number">
                                 {stage.number}
                             </span>
-
                         </div>
 
                         <div className="journey-card-content">
-
                             <div className="journey-card-meta">
                                 <span>{stage.label}</span>
                                 <span>{stage.number} / 06</span>
@@ -432,9 +557,7 @@ function Home() {
                             <h3>{stage.title}</h3>
 
                             <p>{stage.description}</p>
-
                         </div>
-
                     </article>
                 );
             })}
@@ -443,13 +566,10 @@ function Home() {
 
     return (
         <main>
-
             {/* HERO */}
 
             <section className="hero">
-
                 <div className="hero-content">
-
                     <p className="eyebrow">
                         A BETTER CAMPUS STARTS HERE
                     </p>
@@ -468,8 +588,14 @@ function Home() {
                         a place to be heard and tracked.
                     </p>
 
-                    <div className="report-counter">
+                    {/* CAMPUS IMPACT / STATISTICS ENTRY */}
 
+                    <button
+                        type="button"
+                        className="report-counter report-counter-button"
+                        onClick={() => setIsStatisticsOpen(true)}
+                        aria-label="View campus issue statistics"
+                    >
                         <div className="counter-icon">
                             <ClipboardList
                                 size={27}
@@ -497,16 +623,262 @@ function Home() {
                             <span className="live-dot"></span>
                             LIVE
                         </div>
-
-                    </div>
-
+                    </button>
                 </div>
 
-                {/* 3D PLUMBER */}
-
                 <PlumberCompanion />
-
             </section>
+
+            {/* STATISTICS OVERVIEW MODAL */}
+
+            {isStatisticsOpen && (
+                <div
+                    className="statistics-modal-overlay"
+                    onClick={() => {
+                        setActiveChart(null);
+                        setIsStatisticsOpen(false);
+                    }}
+                >
+                    <section
+                        className="statistics-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="statistics-modal-title"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <div className="statistics-modal-header">
+                            <div>
+                                <span className="statistics-modal-eyebrow">
+                                    CIVICLENS / CAMPUS DATA
+                                </span>
+
+                                <h2 id="statistics-modal-title">
+                                    Campus at a glance.
+                                </h2>
+
+                                <p>
+                                    A live overview of reported campus issues,
+                                    their status and the attention they need.
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                className="statistics-modal-close"
+                                onClick={() => setIsStatisticsOpen(false)}
+                                aria-label="Close statistics"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <div className="statistics-modal-summary">
+                            <div>
+                                <span className="statistics-summary-label">
+                                    TOTAL REPORTS
+                                </span>
+
+                                <strong>{totalIssues}</strong>
+                            </div>
+
+                            <div>
+                                <span className="statistics-summary-label">
+                                    RESOLVED
+                                </span>
+
+                                <strong>{resolvedCount}</strong>
+                            </div>
+
+                            <div>
+                                <span className="statistics-summary-label">
+                                    NEEDING ATTENTION
+                                </span>
+
+                                <strong>{activeCount}</strong>
+                            </div>
+                        </div>
+
+                        <div className="statistics-selection">
+                            <p className="statistics-selection-heading">
+                                EXPLORE CAMPUS STATISTICS
+                            </p>
+
+                            <div className="statistics-selection-grid">
+                                <button
+                                    type="button"
+                                    className="statistics-selection-card"
+                                    disabled={count === null}
+                                    onClick={() => setActiveChart("status")}
+                                >
+                                    <ClipboardList size={23} />
+
+                                    <span className="statistics-selection-title">
+                                        Issue Status
+                                    </span>
+
+                                    <span className="statistics-selection-description">
+                                        View reports across all four status stages
+                                    </span>
+
+                                    <span className="statistics-selection-action">
+                                        VIEW GRAPH →
+                                    </span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="statistics-selection-card"
+                                    disabled={count === null}
+                                    onClick={() => setActiveChart("categories")}
+                                >
+                                    <Layers3 size={23} />
+
+                                    <span className="statistics-selection-title">
+                                        Issue Categories
+                                    </span>
+
+                                    <span className="statistics-selection-description">
+                                        Explore the distribution of reported issues
+                                    </span>
+
+                                    <span className="statistics-selection-action">
+                                        VIEW GRAPH →
+                                    </span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="statistics-selection-card"
+                                    disabled={count === null}
+                                    onClick={() => setActiveChart("severity")}
+                                >
+                                    <BarChart3 size={23} />
+
+                                    <span className="statistics-selection-title">
+                                        Issue Severity
+                                    </span>
+
+                                    <span className="statistics-selection-description">
+                                        Compare low, medium and high severity reports
+                                    </span>
+
+                                    <span className="statistics-selection-action">
+                                        VIEW GRAPH →
+                                    </span>
+                                </button>
+                            </div>
+
+                            {count === null && (
+                                <div className="statistics-loading">
+                                    Loading live statistics...
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="statistics-modal-footer">
+                            <span>
+                                <span className="statistics-live-dot"></span>
+                                LIVE DATA
+                            </span>
+
+                            <span>
+                                Updates automatically every 10 seconds
+                            </span>
+                        </div>
+                    </section>
+                </div>
+            )}
+
+            {/* INDIVIDUAL STATISTICS CHART MODAL */}
+
+            {activeChart && isStatisticsOpen && (
+                <div
+                    className="statistics-chart-overlay"
+                    onClick={() => setActiveChart(null)}
+                >
+                    <section
+                        className="statistics-chart-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="statistics-chart-modal-title"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <div className="statistics-chart-modal-header">
+                            <div>
+                                <span className="statistics-modal-eyebrow">
+                                    CIVICLENS / CAMPUS DATA
+                                </span>
+
+                                <h2 id="statistics-chart-modal-title">
+                                    {activeChart === "status" && "Issue status."}
+                                    {activeChart === "categories" && "Issue categories."}
+                                    {activeChart === "severity" && "Issue severity."}
+                                </h2>
+
+                                <p>
+                                    {activeChart === "status" &&
+                                        "A breakdown of where reported campus issues currently stand."}
+
+                                    {activeChart === "categories" &&
+                                        "A breakdown of reports across different campus issue categories."}
+
+                                    {activeChart === "severity" &&
+                                        "A comparison of reported issues by their severity."}
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                className="statistics-modal-close"
+                                onClick={() => setActiveChart(null)}
+                                aria-label="Close chart"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <div className="statistics-chart-modal-content">
+                            {activeChart === "status" && (
+                                <StatisticsChart
+                                    title="Reports by status"
+                                    subtitle="Live number of reports in each status"
+                                    items={statusChartData}
+                                    animated={areBarsAnimated}
+                                />
+                            )}
+
+                            {activeChart === "categories" && (
+                                <StatisticsChart
+                                    title="Reports by category"
+                                    subtitle="Live number of reports in each category"
+                                    items={categoryCounts}
+                                    animated={areBarsAnimated}
+                                />
+                            )}
+
+                            {activeChart === "severity" && (
+                                <StatisticsChart
+                                    title="Reports by severity"
+                                    subtitle="Live number of reports at each severity level"
+                                    items={severityCounts}
+                                    animated={areBarsAnimated}
+                                />
+                            )}
+                        </div>
+
+                        <div className="statistics-modal-footer">
+                            <span>
+                                <span className="statistics-live-dot"></span>
+                                LIVE DATA
+                            </span>
+
+                            <span>
+                                {totalIssues} total reports
+                            </span>
+                        </div>
+                    </section>
+                </div>
+            )}
 
             {/* CAMPUS PULSE CAROUSEL */}
 
@@ -514,9 +886,7 @@ function Home() {
                 className="campus-pulse"
                 aria-labelledby="pulse-title"
             >
-
                 <div className="pulse-heading">
-
                     <p className="eyebrow">
                         CAMPUS PULSE / THE JOURNEY
                     </p>
@@ -531,19 +901,15 @@ function Home() {
                         resolution. Small actions create meaningful
                         change across campus.
                     </p>
-
                 </div>
 
                 <div className="pulse-carousel-header">
-
                     <span className="pulse-carousel-caption">
                         EXPLORE THE JOURNEY
                     </span>
-
                 </div>
 
                 <div className="pulse-carousel-shell">
-
                     <button
                         type="button"
                         className="pulse-arrow pulse-arrow-left"
@@ -565,15 +931,10 @@ function Home() {
                             isCarouselHovered.current = false;
                         }}
                     >
-
                         <div className="pulse-marquee-track">
-
                             {renderJourneyCards()}
-
                             {renderJourneyCards(true)}
-
                         </div>
-
                     </div>
 
                     <button
@@ -584,11 +945,8 @@ function Home() {
                     >
                         <ArrowRight size={20} />
                     </button>
-
                 </div>
-
             </section>
-
         </main>
     );
 }
