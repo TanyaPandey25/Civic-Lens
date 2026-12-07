@@ -25,6 +25,7 @@ const floors = Array.from({ length: 7 }, (_, index) =>
 );
 
 const severities = ["Low", "Medium", "High"];
+const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const statuses = [
     "Reported",
@@ -71,10 +72,7 @@ function BrowseIssues() {
             setLoading(true);
             setError("");
 
-            const response = await axios.get(
-                "https://civiclens-backend-oru7.onrender.com/api/issues"
-            );
-
+            const response = await axios.get(`${API}/issues`);
             setIssues(
                 Array.isArray(response.data.issues)
                     ? response.data.issues
