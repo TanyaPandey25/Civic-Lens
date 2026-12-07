@@ -5027,3 +5027,220 @@ hr {
 .hero h1 .hero-rotating-word::after {
     background-color: #9AB9A5 !important;
 }
+
+/* =========================================
+   CIVICLENS — CHARCOAL STATISTICS THEME
+========================================= */
+
+.statistics-chart-overlay {
+    background: rgba(5, 8, 7, 0.82);
+    backdrop-filter: blur(14px);
+}
+
+.statistics-chart-modal {
+    background: #171B19;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 22px;
+    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.55);
+}
+
+/* Header */
+
+.statistics-chart-modal-header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.statistics-chart-modal-header h2 {
+    color: #F5F7F4;
+}
+
+.statistics-chart-modal-header p {
+    color: #A5AEA8;
+}
+
+/* Chart heading */
+
+.statistics-chart-modal-content .statistics-chart-heading h3 {
+    color: #F1F4F0;
+}
+
+.statistics-chart-modal-content .statistics-chart-heading p {
+    color: #9BA69F;
+}
+
+/* Chart background */
+
+.statistics-chart-modal-content .statistics-bar-track {
+    background: #303834;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px 9px 3px 3px;
+    overflow: hidden;
+}
+
+/* Shiny light green bars */
+
+.statistics-chart-modal-content .statistics-bar-fill {
+    background: linear-gradient(
+        to top,
+        #68B77B 0%,
+        #91D99E 55%,
+        #D0F5D5 100%
+    );
+
+    box-shadow:
+        0 0 12px rgba(145, 217, 158, 0.22),
+        inset 0 1px 5px rgba(255, 255, 255, 0.35);
+
+    border-radius: 7px 7px 0 0;
+}
+
+/* Values */
+
+.statistics-chart-modal-content .statistics-bar-value {
+    color: #BDF2C5;
+    font-weight: 700;
+}
+
+/* Labels */
+
+.statistics-chart-modal-content .statistics-bar-label {
+    color: #D5DCD7;
+}
+
+/* Close button */
+
+.statistics-chart-modal .statistics-modal-close {
+    color: #DCE5DE;
+    background: #272F2A;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.statistics-chart-modal .statistics-modal-close:hover {
+    color: #FFFFFF;
+    background: #35443A;
+}
+
+/* Footer */
+
+.statistics-chart-modal .statistics-modal-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+/* =========================================
+   STATISTICS SELECTION — MATCH CHART THEME
+========================================= */
+
+.statistics-modal-overlay {
+    background: rgba(5, 8, 7, 0.82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.statistics-modal {
+    background: #171B19;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.55);
+}
+
+/* Header */
+
+.statistics-modal-eyebrow {
+    color: #91D99E;
+}
+
+.statistics-modal-header h2 {
+    color: #F5F7F4;
+}
+
+.statistics-modal-header p {
+    color: #AAB5AD;
+}
+
+/* Close button */
+
+.statistics-modal .statistics-modal-close {
+    color: #E8EEE9;
+    background: #252E28;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.statistics-modal .statistics-modal-close:hover {
+    color: #171B19;
+    background: #91D99E;
+}
+
+/* Summary figures */
+
+.statistics-modal-summary {
+    border-color: rgba(255, 255, 255, 0.10);
+}
+
+.statistics-summary-label {
+    color: #AAB5AD;
+}
+
+.statistics-modal-summary strong {
+    color: #F5F7F4;
+}
+
+/* Chart headings */
+
+.statistics-modal .statistics-chart-heading h3 {
+    color: #F5F7F4;
+}
+
+.statistics-modal .statistics-chart-heading p {
+    color: #AAB5AD;
+}
+
+/* Graph bars */
+
+.statistics-modal .statistics-bar-value {
+    color: #BFF4C9;
+}
+
+.statistics-modal .statistics-bar-label {
+    color: #E2E9E3;
+}
+
+.statistics-modal .statistics-bar-track {
+    background: #29332D;
+    border: 1px solid rgba(196, 232, 202, 0.10);
+}
+
+.statistics-modal .statistics-bar-fill {
+    background: linear-gradient(
+        to top,
+        #4DAD68 0%,
+        #8EE6A2 58%,
+        #D4F9D9 100%
+    );
+    box-shadow: 0 0 12px rgba(142, 230, 162, 0.24);
+}
+
+/* Footer */
+
+.statistics-modal .statistics-modal-footer {
+    border-color: rgba(255, 255, 255, 0.10);
+}
+
+.statistics-modal .statistics-modal-footer > span:first-child {
+    color: #91D99E;
+}
+
+/* WHITE ICONS AND VIEW GRAPH ACTIONS */
+
+.statistics-selection-card > svg {
+    color: #FFFFFF !important;
+    stroke: #FFFFFF;
+}
+
+.statistics-selection-card .statistics-selection-action {
+    color: #FFFFFF !important;
+}
+
+.statistics-selection-card:hover > svg,
+.statistics-selection-card:hover .statistics-selection-action {
+    color: #FFFFFF !important;
+    stroke: #FFFFFF;
+}

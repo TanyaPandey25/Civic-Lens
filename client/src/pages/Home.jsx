@@ -89,7 +89,7 @@ const JOURNEY_CARDS = [
 
 // STATISTICS BAR CHART
 
-function StatisticsChart({ title, subtitle, items, animated }) {
+function StatisticsChart({ title, subtitle, items, animated, chartType }) {
     const maximum = Math.max(...items.map(item => item.value), 1);
 
     return (
@@ -122,7 +122,7 @@ function StatisticsChart({ title, subtitle, items, animated }) {
 
                                     <div className="statistics-bar-track">
                                         <div
-                                            className="statistics-bar-fill"
+                                            className={`statistics-bar-fill statistics-bar-${chartType}`}
                                             style={{
                                                 height: animated
                                                     ? `${height}%`
@@ -901,6 +901,7 @@ function Home() {
                                     subtitle="Live number of reports in each status"
                                     items={statusChartData}
                                     animated={areBarsAnimated}
+                                    chartType="status"
                                 />
                             )}
 
@@ -910,6 +911,7 @@ function Home() {
                                     subtitle="Live number of reports in each category"
                                     items={categoryCounts}
                                     animated={areBarsAnimated}
+                                    chartType="categories"
                                 />
                             )}
 
@@ -919,6 +921,7 @@ function Home() {
                                     subtitle="Live number of reports at each severity level"
                                     items={severityCounts}
                                     animated={areBarsAnimated}
+                                    chartType="severity"
                                 />
                             )}
                         </div>
