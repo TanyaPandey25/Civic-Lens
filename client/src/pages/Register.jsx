@@ -6,7 +6,8 @@ import {
     ArrowRight,
     UserRoundPlus,
     Eye,
-    EyeOff
+    EyeOff,
+    Info
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
@@ -148,6 +149,12 @@ function Register() {
 
                     <label htmlFor="register-password">
                         Password
+                        <span className="password-info">
+                            <Info size={15} />
+                            <span className="password-tooltip">
+                                Password must contain at least 8 characters.
+                            </span>
+                        </span>
                     </label>
 
                     <div className="password-field">
