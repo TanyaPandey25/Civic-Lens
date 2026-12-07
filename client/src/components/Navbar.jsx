@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Sun, Moon, Layers3, LogOut } from "lucide-react";
+import { Sun, Moon, LogOut } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 
@@ -34,7 +34,35 @@ function Navbar() {
         <nav className="navbar">
             <Link to="/" className="logo">
                 <span className="logo-mark">
-                    <Layers3 size={17} strokeWidth={1.8} />
+                    <svg
+                        viewBox="0 0 24 24"
+                        width="19"
+                        height="19"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M4 8L12 3L20 8L12 13L4 8Z"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinejoin="round"
+                        />
+                        <path
+                            d="M4 12L12 17L20 12"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                        <path
+                            d="M4 16L12 21L20 16"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                    </svg>
                 </span>
                 CivicLens
             </Link>
