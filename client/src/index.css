@@ -4856,3 +4856,69 @@ hr {
         animation: none;
     }
 }
+
+
+/* Explore Journey - Background Photography */
+
+.journey-card-visual {
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center;
+}
+
+/* Image opacity is controlled by the overlay.
+   Lower overlay opacity = more visible photograph. */
+
+.journey-visual-1 {
+    background-image:
+        linear-gradient(
+            rgba(24, 39, 35, 0.74),
+            rgba(24, 39, 35, 0.74)
+        ),
+        url("/images/journey-campus.jpg");
+}
+
+.journey-visual-2 {
+    background-image:
+        linear-gradient(
+            rgba(24, 39, 35, 0.74),
+            rgba(24, 39, 35, 0.74)
+        ),
+        url("/images/journey-students.jpg");
+}
+
+.journey-visual-3 {
+    background-image:
+        linear-gradient(
+            rgba(24, 39, 35, 0.74),
+            rgba(24, 39, 35, 0.74)
+        ),
+        url("/images/journey-classroom.jpg");
+}
+
+.journey-visual-4 {
+    background-image:
+        linear-gradient(
+            rgba(24, 39, 35, 0.74),
+            rgba(24, 39, 35, 0.74)
+        ),
+        url("/images/journey-library.jpg");
+}
+
+.journey-visual-5 {
+    background-image:
+        linear-gradient(
+            rgba(24, 39, 35, 0.74),
+            rgba(24, 39, 35, 0.74)
+        ),
+        url("/images/journey-sports.jpg");
+}
+
+.journey-visual-6 {
+    background-image:
+        linear-gradient(
+            rgba(24, 39, 35, 0.74),
+            rgba(24, 39, 35, 0.74)
+        ),
+        url("/images/journey-maintenance.jpg");
+}
