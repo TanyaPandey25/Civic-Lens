@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import {
@@ -26,6 +26,10 @@ function IssueDetails() {
     const [message, setMessage] = useState("");
     const [messageType, setMessageType] = useState("success");
     const [updating, setUpdating] = useState(false);
+    const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+    const [hasOverflow, setHasOverflow] = useState(false);
+
+    const headingRef = useRef(null);
 
     const fetchIssue = async () => {
         try {
@@ -33,7 +37,10 @@ function IssueDetails() {
             setMessage("");
 
             const response = await axios.get(`${API}/issues/${id}`);
+
             setIssue(response.data.issue);
+            setIsDescriptionExpanded(false);
+            setHasOverflow(false);
 
         } catch (err) {
             setMessage(
@@ -50,6 +57,27 @@ function IssueDetails() {
     useEffect(() => {
         fetchIssue();
     }, [id]);
+
+    // Detect whether the description exceeds two lines
+    useEffect(() => {
+        const checkOverflow = () => {
+            const heading = headingRef.current;
+
+            if (!heading || isDescriptionExpanded) return;
+
+            setHasOverflow(
+                heading.scrollHeight > heading.clientHeight + 1
+            );
+        };
+
+        checkOverflow();
+
+        window.addEventListener("resize", checkOverflow);
+
+        return () => {
+            window.removeEventListener("resize", checkOverflow);
+        };
+    }, [issue, isDescriptionExpanded]);
 
     const updateStatus = async (event) => {
         const status = event.target.value;
@@ -149,6 +177,8 @@ function IssueDetails() {
         );
     }
 
+    const fullDescription = issue.description || issue.title || "";
+
     return (
         <main className="details-page">
             <div className="details-container">
@@ -174,7 +204,48 @@ function IssueDetails() {
                         </span>
                     </div>
 
-                    <h1>{issue.title}</h1>
+                    <h1
+                        ref={headingRef}
+                        style={{
+                            display: isDescriptionExpanded
+                                ? "block"
+                                : "-webkit-box",
+                            WebkitBoxOrient: "vertical",
+                            WebkitLineClamp: isDescriptionExpanded
+                                ? "unset"
+                                : 2,
+                            overflow: isDescriptionExpanded
+                                ? "visible"
+                                : "hidden"
+                        }}
+                    >
+                        {fullDescription}
+                    </h1>
+
+                    {hasOverflow && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setIsDescriptionExpanded(
+                                    !isDescriptionExpanded
+                                )
+                            }
+                            style={{
+                                background: "transparent",
+                                border: "none",
+                                padding: "8px 0",
+                                color: "#FFFFFF",
+                                font: "inherit",
+                                fontWeight: 600,
+                                cursor: "pointer",
+                                textDecoration: "underline"
+                            }}
+                        >
+                            {isDescriptionExpanded
+                                ? "Read less"
+                                : "Read more"}
+                        </button>
+                    )}
 
                     <p className="details-location">
                         <MapPin size={15} />
@@ -208,16 +279,6 @@ function IssueDetails() {
                         </strong>
                     </div>
                 </div>
-
-                <section className="issue-description">
-                    <p className="eyebrow">
-                        THE REPORT
-                    </p>
-
-                    <h2>What happened?</h2>
-
-                    <p>{issue.description}</p>
-                </section>
 
                 {issue.imageUrl && (
                     <section className="issue-image-section">

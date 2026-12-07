@@ -13,11 +13,18 @@ function IssueCard({ issue }) {
             ? [issue.imageUrl]
             : [];
 
+    const cardHeading = issue.description || issue.title;
+
     return (
         <Link
             to={`/issues/${issue.id}`}
             className="issue-card"
-            aria-label={`View details for ${issue.title}`}
+            aria-label={`View details for ${cardHeading}`}
+            style={{
+                display: "flex",
+                flexDirection: "column",
+                height: "100%"
+            }}
         >
             <div className="issue-card-top">
                 <span className="category">
@@ -27,7 +34,21 @@ function IssueCard({ issue }) {
                 <StatusBadge status={issue.status} />
             </div>
 
-            <h3>{issue.title}</h3>
+            <h3
+                style={{
+                    display: "-webkit-box",
+                    WebkitBoxOrient: "vertical",
+                    WebkitLineClamp: 2,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    lineHeight: "1.4",
+                    minHeight: "2.8em",
+                    maxHeight: "2.8em",
+                    overflowWrap: "normal"
+                }}
+            >
+                {cardHeading}
+            </h3>
 
             <p className="location">
                 <MapPin size={13} />
@@ -43,13 +64,17 @@ function IssueCard({ issue }) {
                     className="issue-card-images"
                     style={{
                         display: "grid",
-                        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                        gridTemplateColumns: images.length === 1
+                            ? "110px"
+                            : `repeat(${Math.min(images.length, 4)}, minmax(0, 1fr))`,
                         gap: "8px",
-                        marginTop: "14px",
-                        marginBottom: "14px"
+                        marginTop: "12px",
+                        marginBottom: "12px",
+                        height: "72px",
+                        overflow: "hidden"
                     }}
                 >
-                    {images.map((image, index) => (
+                    {images.slice(0, 4).map((image, index) => (
                         <img
                             key={`${image}-${index}`}
                             src={`${SERVER_URL}${image}`}
@@ -58,7 +83,7 @@ function IssueCard({ issue }) {
                             style={{
                                 display: "block",
                                 width: "100%",
-                                height: "125px",
+                                height: "72px",
                                 objectFit: "cover",
                                 borderRadius: "6px"
                             }}
@@ -67,7 +92,13 @@ function IssueCard({ issue }) {
                 </div>
             )}
 
-            <div className="issue-card-bottom">
+            <div
+                className="issue-card-bottom"
+                style={{
+                    marginTop: "auto",
+                    paddingTop: "14px"
+                }}
+            >
                 <span className="view-details-btn">
                     <Users size={13} />
                     {issue.reportCount || 1} student report(s)

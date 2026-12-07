@@ -1322,7 +1322,18 @@ textarea {
   font-size: 17px;
   font-weight: 600;
   line-height: 1.4;
-  overflow-wrap: anywhere;
+
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+
+  min-height: 2.8em;
+  max-height: 2.8em;
 }
 
 .location {
