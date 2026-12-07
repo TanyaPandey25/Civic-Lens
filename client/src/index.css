@@ -4975,3 +4975,55 @@ hr {
 .password-info:hover {
     color: #ffffff;
 }
+
+
+
+/* HERO — CONTINUOUS TYPEWRITER EFFECT */
+
+.hero-rotating-word {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.hero-rotating-word::after {
+    content: "";
+    display: inline-block;
+    width: 2px;
+    height: 0.85em;
+    margin-left: 5px;
+    vertical-align: -0.04em;
+    background: currentColor;
+    animation: heroCursorBlink 0.75s steps(2, start) infinite;
+}
+
+.hero-heading-period {
+    display: inline;
+}
+
+@keyframes heroCursorBlink {
+    to {
+        visibility: hidden;
+    }
+}
+
+/* HERO — TYPEWRITER WORD HIGHLIGHT */
+
+.hero-rotating-word {
+    color: #C4A1FF;
+    font-weight: 800;
+}
+
+.hero-rotating-word::after {
+    background: #9AB9A5;
+}
+
+/* FORCE TYPEWRITER WORD COLOR */
+.hero h1 .hero-rotating-word {
+    color: #C4A1FF !important;
+    font-weight: 800;
+}
+
+/* KEEP THE CURSOR ORIGINAL GREEN */
+.hero h1 .hero-rotating-word::after {
+    background-color: #9AB9A5 !important;
+}

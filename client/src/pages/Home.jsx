@@ -27,6 +27,15 @@ const STATUSES = [
 
 const SEVERITIES = ["Low", "Medium", "High"];
 
+const HERO_WORDS = [
+    "seen",
+    "heard",
+    "fixed",
+    "safe",
+    "clean",
+    "better"
+];
+
 const JOURNEY_CARDS = [
     {
         number: "01",
@@ -193,10 +202,54 @@ function Home() {
     const [activeChart, setActiveChart] = useState(null);
     const [areBarsAnimated, setAreBarsAnimated] = useState(false);
 
+    // Hero typewriter state
+    const [heroWord, setHeroWord] = useState("");
+    const [heroWordIndex, setHeroWordIndex] = useState(0);
+    const [isDeletingHeroWord, setIsDeletingHeroWord] = useState(false);
+
     const displayedCountRef = useRef(0);
     const carouselRef = useRef(null);
     const isCarouselHovered = useRef(false);
     const manualPauseUntil = useRef(0);
+
+    // Continuous typewriter animation for the hero headline
+    useEffect(() => {
+        const currentWord = HERO_WORDS[heroWordIndex];
+
+        let timeout;
+
+        if (!isDeletingHeroWord) {
+            if (heroWord.length < currentWord.length) {
+                timeout = setTimeout(() => {
+                    setHeroWord(
+                        currentWord.substring(0, heroWord.length + 1)
+                    );
+                }, 110);
+            } else {
+                timeout = setTimeout(() => {
+                    setIsDeletingHeroWord(true);
+                }, 1200);
+            }
+        } else {
+            if (heroWord.length > 0) {
+                timeout = setTimeout(() => {
+                    setHeroWord(
+                        currentWord.substring(0, heroWord.length - 1)
+                    );
+                }, 55);
+            } else {
+                timeout = setTimeout(() => {
+                    setIsDeletingHeroWord(false);
+                    setHeroWordIndex(
+                        (previousIndex) =>
+                            (previousIndex + 1) % HERO_WORDS.length
+                    );
+                }, 250);
+            }
+        }
+
+        return () => clearTimeout(timeout);
+    }, [heroWord, heroWordIndex, isDeletingHeroWord]);
 
     // Fetch live report data
     useEffect(() => {
@@ -576,7 +629,11 @@ function Home() {
 
                     <h1>
                         Make campus problems
-                        <span> visible.</span>
+                        {" "}
+                        <span className="hero-rotating-word">
+                            {heroWord}
+                        </span>
+                        <span className="hero-heading-period">.</span>
                     </h1>
 
                     <p className="hero-text">
