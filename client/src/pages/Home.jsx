@@ -31,9 +31,9 @@ const HERO_WORDS = [
     "seen",
     "heard",
     "fixed",
-    "safe",
-    "clean",
-    "better"
+    "count",
+    "matter",
+    "solved"
 ];
 
 const JOURNEY_CARDS = [
