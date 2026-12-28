@@ -22,6 +22,9 @@ export function AuthProvider({ children }) {
         localStorage.setItem("civiclens-user", JSON.stringify(userData));
         localStorage.setItem("civiclens-token", authToken);
 
+        // Emergencies are shown again after every login
+        sessionStorage.removeItem("civiclens-dismissed-emergencies");
+
         setUser(userData);
         setToken(authToken);
     };

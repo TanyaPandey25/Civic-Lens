@@ -1,0 +1,55 @@
+/* =====================================================
+   PEEKING HELPER on the right edge of the home page
+   As wide as the page's side margin, so he stays clear of the content.
+===================================================== */
+
+.peeking-helper {
+    --reach: clamp(64px, 7vw, 150px);
+
+    position: fixed;
+    z-index: 40;
+    right: 0;
+    bottom: 5vh;
+    width: var(--reach);
+    height: calc(var(--reach) * 2.4);
+
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Wider than the space he shows in: the rest of him is past the screen edge */
+.peeking-stage {
+    width: 150%;
+    height: 100%;
+
+    transform: translateX(75%);
+    transition: transform 420ms cubic-bezier(0.55, 0, 0.8, 0.4);
+}
+
+.peeking-helper.is-out .peeking-stage {
+    transform: none;
+    transition: transform 800ms cubic-bezier(0.3, 1.45, 0.5, 1) 120ms;
+}
+
+/* The margins are too narrow for him here, so he only visits while the page
+   is moving and leaves the text clear for reading */
+@media (max-width: 900px) {
+    .peeking-helper.is-reading .peeking-stage {
+        transform: translateX(75%);
+        transition: transform 420ms cubic-bezier(0.55, 0, 0.8, 0.4);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .peeking-stage,
+    .peeking-helper.is-out .peeking-stage {
+        transition-duration: 1ms;
+        transition-delay: 0ms;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-width: 900px) {
+    .peeking-helper {
+        display: none;
+    }
+}

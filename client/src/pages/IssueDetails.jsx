@@ -7,14 +7,31 @@ import {
     MapPin,
     Trash2,
     RefreshCw,
+    Siren,
+    Split,
+    TriangleAlert,
+    Users,
     Image as ImageIcon
 } from "lucide-react";
 
+import CategoryTag from "../components/CategoryTag";
 import StatusBadge from "../components/StatusBadge";
+import StatusTimeline from "../components/StatusTimeline";
+import SupportButton from "../components/SupportButton";
 import { useAuth } from "../context/AuthContext";
+import { API, resolveImageUrl } from "../config/api";
+import { announceIssueChange } from "../hooks/usePolledData";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
-const SERVER_URL = API.replace(/\/api\/?$/, "");
+const CATEGORIES = [
+    "Electrical",
+    "IT & Equipment",
+    "Furniture",
+    "Water",
+    "Sanitation",
+    "Infrastructure",
+    "Safety"
+];
+
 
 function IssueDetails() {
     const { id } = useParams();
@@ -66,7 +83,7 @@ function IssueDetails() {
             if (!heading || isDescriptionExpanded) return;
 
             setHasOverflow(
-                heading.scrollHeight > heading.clientHeight + 1
+                heading.scrollHeight > heading.clientHeight * 1.25
             );
         };
 
@@ -79,9 +96,7 @@ function IssueDetails() {
         };
     }, [issue, isDescriptionExpanded]);
 
-    const updateStatus = async (event) => {
-        const status = event.target.value;
-
+    const updateIssue = async (changes, successMessage) => {
         if (!token) {
             setMessageType("error");
             setMessage("Your session has expired. Please log in again.");
@@ -94,7 +109,7 @@ function IssueDetails() {
 
             const response = await axios.patch(
                 `${API}/issues/${id}`,
-                { status },
+                changes,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`
@@ -103,8 +118,9 @@ function IssueDetails() {
             );
 
             setIssue(response.data.issue);
-            setMessage("The issue status has been updated.");
+            setMessage(successMessage);
             setMessageType("success");
+            announceIssueChange();
 
         } catch (err) {
             setMessage(
@@ -118,9 +134,39 @@ function IssueDetails() {
         }
     };
 
+    // Undo a merge that joined two different problems
+    const separateReport = async (reportId) => {
+        try {
+            await axios.post(
+                `${API}/issues/${reportId}/separate`,
+                {},
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+
+            await fetchIssue();
+            setMessage("That report is now a separate issue.");
+            setMessageType("success");
+
+        } catch (err) {
+            setMessage(
+                err.response?.data?.message ||
+                "Failed to separate the report."
+            );
+            setMessageType("error");
+        }
+    };
+
     const deleteIssue = async () => {
+        const relatedCount = issue.relatedReports?.length || 0;
+
         const confirmed = window.confirm(
-            "Are you sure you want to delete this issue?"
+            relatedCount > 0
+                ? `Delete this issue and the ${relatedCount} report(s) merged into it?`
+                : "Are you sure you want to delete this issue?"
         );
 
         if (!confirmed) return;
@@ -178,6 +224,7 @@ function IssueDetails() {
     }
 
     const fullDescription = issue.description || issue.title || "";
+    const categories = [issue.category, ...(issue.otherCategories || [])];
 
     return (
         <main className="details-page">
@@ -199,9 +246,9 @@ function IssueDetails() {
                     <div className="details-status">
                         <StatusBadge status={issue.status} />
 
-                        <span className="category">
-                            {issue.category}
-                        </span>
+                        {categories.map(category => (
+                            <CategoryTag key={category} category={category} />
+                        ))}
                     </div>
 
                     <h1
@@ -225,21 +272,12 @@ function IssueDetails() {
                     {hasOverflow && (
                         <button
                             type="button"
+                            className="read-more-button"
                             onClick={() =>
                                 setIsDescriptionExpanded(
                                     !isDescriptionExpanded
                                 )
                             }
-                            style={{
-                                background: "transparent",
-                                border: "none",
-                                padding: "8px 0",
-                                color: "#FFFFFF",
-                                font: "inherit",
-                                fontWeight: 600,
-                                cursor: "pointer",
-                                textDecoration: "underline"
-                            }}
                         >
                             {isDescriptionExpanded
                                 ? "Read less"
@@ -251,17 +289,44 @@ function IssueDetails() {
                         <MapPin size={15} />
                         {issue.location}
                     </p>
+
+                    <p className="details-location">
+                        <Users size={15} />
+                        {issue.reportCount === 1
+                            ? "1 student has this problem"
+                            : `${issue.reportCount} students have this problem`}
+                    </p>
                 </div>
+
+                {issue.isEmergency && issue.status !== "Resolved" && (
+                    <p className="emergency-banner" role="alert">
+                        <Siren size={20} />
+                        <span>
+                            <strong>Emergency.</strong> {issue.severityReason}.
+                            Keep away from the area until staff have
+                            dealt with it.
+                        </span>
+                    </p>
+                )}
+
+                <StatusTimeline status={issue.status} />
+
+                <SupportButton issue={issue} onChange={setIssue} />
 
                 <div className="details-grid">
                     <div>
                         <span>Category</span>
-                        <strong>{issue.category}</strong>
+                        <strong>{categories.join(", ")}</strong>
                     </div>
 
                     <div>
                         <span>Severity</span>
                         <strong>{issue.severity}</strong>
+                        {issue.severityReason && (
+                            <small className="severity-reason">
+                                {issue.severityReason}
+                            </small>
+                        )}
                     </div>
 
                     <div>
@@ -280,18 +345,86 @@ function IssueDetails() {
                     </div>
                 </div>
 
-                {issue.imageUrl && (
+                {issue.imageUrls?.length > 0 && (
                     <section className="issue-image-section">
                         <h2>
                             <ImageIcon size={17} />
-                            Attached photograph
+                            {issue.imageUrls.length === 1
+                                ? "Attached photograph"
+                                : `Attached photographs (${issue.imageUrls.length})`}
                         </h2>
 
-                        <img
-                            src={`${SERVER_URL}${issue.imageUrl}`}
-                            alt="Photograph of the reported campus issue"
-                            className="issue-detail-image"
-                        />
+                        <div className="issue-detail-images">
+                            {issue.imageUrls.map((image, index) => (
+                                <img
+                                    key={image}
+                                    src={resolveImageUrl(image)}
+                                    alt={`Photograph ${index + 1} of the reported campus issue`}
+                                    className="issue-detail-image"
+                                />
+                            ))}
+                        </div>
+
+                        {isAdmin && issue.photoWarnings?.length > 0 && (
+                            <div className="photo-check">
+                                <TriangleAlert size={20} />
+
+                                <div>
+                                    <strong>Check these photos</strong>
+
+                                    {issue.photoWarnings.map(
+                                        ({ imageUrl, message: warning }) => (
+                                            <p key={imageUrl}>
+                                                Photo{" "}
+                                                {issue.imageUrls.indexOf(imageUrl) + 1}:
+                                                {" "}{warning}
+                                            </p>
+                                        )
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </section>
+                )}
+
+                {issue.relatedReports?.length > 0 && (
+                    <section className="related-reports">
+                        <h2>
+                            <Users size={18} />
+                            Also reported as
+                        </h2>
+
+                        <p>
+                            These reports describe the same problem, so they
+                            are counted together.
+                        </p>
+
+                        <ul>
+                            {issue.relatedReports.map(report => (
+                                <li key={report.id}>
+                                    <div>
+                                        <q>{report.description}</q>
+                                        <time dateTime={report.createdAt}>
+                                            {new Date(report.createdAt)
+                                                .toLocaleDateString("en-IN")}
+                                        </time>
+                                    </div>
+
+                                    {isAdmin && (
+                                        <button
+                                            type="button"
+                                            className="separate-button"
+                                            onClick={() =>
+                                                separateReport(report.id)
+                                            }
+                                        >
+                                            <Split size={14} />
+                                            Not the same issue
+                                        </button>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
                     </section>
                 )}
 
@@ -302,11 +435,11 @@ function IssueDetails() {
                                 MANAGEMENT
                             </p>
 
-                            <h2>Update issue status</h2>
+                            <h2>Update this issue</h2>
 
                             <p>
-                                Record the latest progress
-                                on this campus concern.
+                                Record the latest progress, or change the
+                                category to send it to another department.
                             </p>
                         </div>
 
@@ -317,7 +450,12 @@ function IssueDetails() {
                         <select
                             id="issue-status"
                             value={issue.status}
-                            onChange={updateStatus}
+                            onChange={event =>
+                                updateIssue(
+                                    { status: event.target.value },
+                                    "The issue status has been updated."
+                                )
+                            }
                             disabled={updating}
                         >
                             <option value="Reported">
@@ -337,9 +475,37 @@ function IssueDetails() {
                             </option>
                         </select>
 
+                        <label htmlFor="issue-category">
+                            Category
+                        </label>
+
+                        <select
+                            id="issue-category"
+                            value={issue.category}
+                            onChange={event =>
+                                updateIssue(
+                                    { category: event.target.value },
+                                    "The issue has been moved to the right category."
+                                )
+                            }
+                            disabled={updating}
+                        >
+                            {!CATEGORIES.includes(issue.category) && (
+                                <option value={issue.category}>
+                                    {issue.category}
+                                </option>
+                            )}
+
+                            {CATEGORIES.map(category => (
+                                <option key={category} value={category}>
+                                    {category}
+                                </option>
+                            ))}
+                        </select>
+
                         {updating && (
                             <p className="form-hint">
-                                Updating status...
+                                Saving...
                             </p>
                         )}
                     </section>

@@ -1,14 +1,23 @@
 
 import { useEffect, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Sun, Moon, LogOut } from "lucide-react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Sun, Moon, LogOut, Menu, X } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
+import Logo from "./Logo";
+import NotificationCenter from "./admin/NotificationCenter";
+import StudentUpdates from "./StudentUpdates";
+import { useActiveSection } from "../hooks/useActiveSection";
+import { HOME_SECTIONS } from "../data/homeSections";
 
 function Navbar() {
     const navigate = useNavigate();
+    const { pathname } = useLocation();
+    const activeSection = useActiveSection(pathname);
 
-    const { user, isAuthenticated, isAdmin, logout } = useAuth();
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+    const { user, token, isAuthenticated, isAdmin, isStudent, logout } = useAuth();
 
     const [theme, setTheme] = useState(
         () => localStorage.getItem("civiclens-theme") || "light"
@@ -33,44 +42,52 @@ function Navbar() {
     return (
         <nav className="navbar">
             <Link to="/" className="logo">
-                <span className="logo-mark">
-                    <svg
-                        viewBox="0 0 24 24"
-                        width="19"
-                        height="19"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                        aria-hidden="true"
-                    >
-                        <path
-                            d="M4 8L12 3L20 8L12 13L4 8Z"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinejoin="round"
-                        />
-                        <path
-                            d="M4 12L12 17L20 12"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        />
-                        <path
-                            d="M4 16L12 21L20 16"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        />
-                    </svg>
-                </span>
-                CivicLens
+                <Logo />
             </Link>
 
-            <div className="nav-links">
-                <NavLink to="/" end>
+            {/* A new key after each login makes it announce itself again */}
+            {isAdmin && <NotificationCenter key={token} />}
+            {isStudent && <StudentUpdates key={token} />}
+
+            <button
+                type="button"
+                className="theme-toggle nav-menu-toggle"
+                onClick={() => setIsMenuOpen(open => !open)}
+                aria-expanded={isMenuOpen}
+                aria-controls="nav-links"
+                aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+            >
+                {isMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+
+            <div
+                id="nav-links"
+                className={`nav-links ${isMenuOpen ? "is-open" : ""}`}
+                onClick={event => {
+                    if (event.target.closest("a")) setIsMenuOpen(false);
+                }}
+            >
+                <Link
+                    to="/"
+                    className={
+                        pathname === "/" && !activeSection ? "active" : ""
+                    }
+                >
                     Home
-                </NavLink>
+                </Link>
+
+                {HOME_SECTIONS.map(({ id, label }) => (
+                    <Link
+                        key={id}
+                        to={`/#${id}`}
+                        className={activeSection === id ? "active" : ""}
+                        aria-current={
+                            activeSection === id ? "location" : undefined
+                        }
+                    >
+                        {label}
+                    </Link>
+                ))}
 
                 {isAuthenticated && (
                     <NavLink to="/issues">
@@ -79,9 +96,15 @@ function Navbar() {
                 )}
 
                 {isAuthenticated && !isAdmin && (
-                    <NavLink to="/report">
-                        Report
-                    </NavLink>
+                    <>
+                        <NavLink to="/my-reports">
+                            My Reports
+                        </NavLink>
+
+                        <NavLink to="/report">
+                            Report
+                        </NavLink>
+                    </>
                 )}
 
                 {!isAuthenticated && (

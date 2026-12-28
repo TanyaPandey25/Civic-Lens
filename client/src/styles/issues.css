@@ -1,0 +1,546 @@
+/* =====================================================
+   ISSUE DETAILS AND REPORT RESULT
+===================================================== */
+
+.severity-reason {
+    display: block;
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.emergency-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0 0 26px;
+    padding: 15px 18px;
+
+    color: #FFFFFF;
+    background: #A62F2F;
+    border-radius: 10px;
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+.emergency-banner svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.issue-detail-images {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+}
+
+.issue-detail-images .issue-detail-image {
+    width: 100%;
+    max-height: 440px;
+    object-fit: cover;
+}
+
+.related-reports {
+    margin: 34px 0;
+}
+
+.related-reports h2 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 5px;
+    color: var(--text);
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.related-reports > p {
+    margin-bottom: 14px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.related-reports ul {
+    list-style: none;
+}
+
+.related-reports li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+}
+
+.related-reports q {
+    display: block;
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.related-reports time {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.separate-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    font-size: 13px;
+    transition: var(--transition);
+}
+
+.separate-button:hover {
+    color: var(--text);
+    background: var(--surface-hover);
+}
+
+/* Shown after a report has been submitted */
+
+.submitted-summary {
+    margin-top: 14px;
+    padding: 18px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+.submitted-summary > p {
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    color: #FFFFFF;
+    background: #A62F2F;
+    border-radius: 8px;
+}
+
+.submitted-summary dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 34px;
+    margin-bottom: 12px;
+}
+
+.submitted-summary dt {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.submitted-summary dd {
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 650;
+}
+
+.submitted-summary a {
+    color: var(--accent);
+    font-weight: 650;
+    text-decoration: underline;
+}
+
+/* "Someone could get hurt right now" on the report form */
+
+.danger-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    margin-top: 14px;
+    padding: 14px 16px;
+
+    color: var(--text-muted);
+    background: var(--surface-soft);
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.55;
+    cursor: pointer;
+}
+
+.danger-check:has(input:checked) {
+    border-color: #C24A4A;
+    background: rgba(194, 74, 74, 0.13);
+}
+
+.danger-check input {
+    flex-shrink: 0;
+    width: 19px;
+    height: 19px;
+    margin: 2px 0 0;
+    accent-color: #B93636;
+}
+
+.danger-check strong {
+    display: block;
+    color: var(--text);
+    font-size: 15px;
+}
+
+.read-more-button {
+    padding: 8px 0;
+    color: var(--accent);
+    background: none;
+    border: none;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+/* =====================================================
+   EXPLORE ISSUES CARDS
+===================================================== */
+
+.issues-page .issues-grid {
+    gap: 24px;
+}
+
+.issues-page .issue-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 24px;
+
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+.issue-card-emergency {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 11px;
+    color: #FFFFFF;
+    background: #B93636;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.issue-card-images {
+    display: flex;
+    gap: 9px;
+    margin-top: 16px;
+}
+
+.issue-card-images img {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+    height: 130px;
+    object-fit: cover;
+    border-radius: 9px;
+}
+
+.issues-page .issue-card-bottom {
+    margin-top: auto;
+    padding-top: 18px;
+}
+
+/* =====================================================
+   PHOTO CHECK
+===================================================== */
+
+.photo-check {
+    margin: 18px 0;
+    padding: 15px 17px;
+
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+
+    color: var(--text);
+    background: color-mix(in srgb, var(--champagne) 16%, transparent);
+    border: 1px solid var(--champagne);
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.photo-check svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--gold);
+}
+
+.photo-check strong {
+    display: block;
+    font-size: 15px;
+}
+
+.image-preview-item.is-doubtful img {
+    outline: 3px solid var(--champagne);
+    outline-offset: -3px;
+}
+
+.image-preview-item > p {
+    padding: 8px 10px 10px;
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.image-upload-section:has(#issue-image:focus-visible) .image-upload-box {
+    outline: 3px solid var(--teal);
+    outline-offset: 3px;
+}
+
+.image-upload-section {
+    position: relative;
+}
+
+.status-update-section select + label {
+    display: block;
+    margin-top: 16px;
+}
+
+/* =====================================================
+   SEARCH, "I HAVE THIS PROBLEM TOO" AND MY REPORTS
+===================================================== */
+
+.issue-search {
+    position: relative;
+    margin-bottom: 20px;
+}
+
+.issue-search svg {
+    position: absolute;
+    top: 50%;
+    left: 16px;
+    color: var(--text-muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.issue-search input {
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    padding: 12px 16px 12px 47px;
+    font-size: 16px;
+    text-overflow: ellipsis;
+}
+
+.category-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.support-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    margin: 0 0 28px;
+    padding: 16px 18px;
+
+    color: var(--text);
+    background: var(--surface-soft);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+.support-box.is-counted {
+    border-color: var(--jade);
+}
+
+.support-box > svg {
+    flex-shrink: 0;
+    color: var(--success);
+}
+
+.support-box > span {
+    flex: 1 1 260px;
+}
+
+.support-box.is-counted > span {
+    flex: 1 1 220px;
+}
+
+.support-box a {
+    color: var(--accent);
+    font-weight: 650;
+    text-decoration: underline;
+}
+
+.support-box > p {
+    flex: 1 0 100%;
+    color: var(--rose);
+    font-size: 14px;
+}
+
+.support-undo {
+    padding: 6px 12px;
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    font-size: 14px;
+    transition: var(--transition);
+}
+
+.support-undo:hover {
+    color: var(--text);
+    background: var(--surface-hover);
+}
+
+.my-reports-group + .my-reports-group {
+    margin-top: 46px;
+}
+
+.my-reports-group h2 {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 18px;
+    color: var(--text);
+    font-size: 21px;
+    font-weight: 650;
+}
+
+.my-reports-group h2 span {
+    min-width: 28px;
+    padding: 0 9px;
+    color: var(--text-muted);
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 26px;
+    text-align: center;
+}
+
+.my-report {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.my-report .issue-card {
+    flex: 1;
+    height: auto;
+}
+
+.my-report > p {
+    padding: 10px 6px 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* Two categories may not fit beside the status on a phone */
+.details-status {
+    flex-wrap: wrap;
+}
+
+.category-tag {
+    white-space: nowrap;
+}
+
+.description-hint {
+    color: var(--rose);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* A thin gold line passes down each photo while the server checks it */
+.image-preview-item {
+    position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .image-preview.is-checking .image-preview-item::after {
+        position: absolute;
+        content: "";
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 34px;
+
+        background: linear-gradient(transparent, rgba(229, 185, 78, 0.28));
+        border-bottom: 2px solid var(--champagne);
+        pointer-events: none;
+        animation: photoScan 1.9s ease-in-out infinite;
+    }
+}
+
+/* Photos are 130px high, so the line ends at their lower edge */
+@keyframes photoScan {
+    0% { transform: translateY(-34px); opacity: 0; }
+    15%, 85% { opacity: 1; }
+    100% { transform: translateY(96px); opacity: 0; }
+}
+
+/* ----- Inside a building or outside ----- */
+
+.place-choice {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 18px 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.place-choice legend {
+    margin-bottom: 8px;
+    padding: 0;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.place-choice label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    padding: 13px 14px;
+
+    background: var(--surface-soft);
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+.place-choice label:has(input:checked) {
+    border-color: var(--teal);
+    box-shadow: inset 0 0 0 1px var(--teal);
+}
+
+.place-choice label:has(input:focus-visible) {
+    outline: 3px solid var(--teal);
+    outline-offset: 2px;
+}
+
+.place-choice input {
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    accent-color: var(--teal);
+}
+
+@media (max-width: 480px) {
+    .place-choice {
+        grid-template-columns: 1fr;
+    }
+}

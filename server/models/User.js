@@ -2,6 +2,8 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 
+const { DEPARTMENTS } = require("../config/departments");
+
 const userSchema = new mongoose.Schema(
     {
         name: {
@@ -30,6 +32,19 @@ const userSchema = new mongoose.Schema(
             type: String,
             enum: ["STUDENT", "ADMIN"],
             default: "STUDENT"
+        },
+
+        // Only for admins. Empty means a main admin.
+        department: {
+            type: String,
+            enum: [null, ...DEPARTMENTS.map(department => department.id)],
+            default: null
+        },
+
+        // Notifications newer than this are shown as new
+        notificationsSeenAt: {
+            type: Date,
+            default: null
         }
     },
     {

@@ -15,21 +15,29 @@ import Home from "./pages/Home";
 import ReportIssue from "./pages/ReportIssue";
 import BrowseIssues from "./pages/BrowseIssues";
 import IssueDetails from "./pages/IssueDetails";
+import MyReports from "./pages/MyReports";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import NotFound from "./pages/NotFound";
 
-import PlumberPreview from "./components/companions/PlumberPreview";
 
 import { AuthProvider } from "./context/AuthContext";
 
-function ScrollToTop() {
-    const { pathname } = useLocation();
+// Scrolls to the section named in the URL hash, or to the top of the page.
+// location.key changes on every navigation, so choosing the same section
+// again scrolls back to it.
+function ScrollManager() {
+    const { pathname, hash, key } = useLocation();
 
     useEffect(() => {
-        
-        window.scrollTo(0, 0);
-        
-    }, [pathname]);
+        const section = hash && document.getElementById(hash.slice(1));
+
+        if (section) {
+            section.scrollIntoView();
+        } else {
+            window.scrollTo(0, 0);
+        }
+    }, [pathname, hash, key]);
 
     return null;
 }
@@ -38,7 +46,7 @@ function App() {
     return (
         <AuthProvider>
             <BrowserRouter>
-                <ScrollToTop />
+                <ScrollManager />
 
                 <Navbar />
 
@@ -54,6 +62,14 @@ function App() {
                         }
                     />
 
+                    <Route
+                        path="/my-reports"
+                        element={
+                            <ProtectedRoute allowedRole="STUDENT">
+                                <MyReports />
+                            </ProtectedRoute>
+                        }
+                    />
                     <Route path="/issues" element={<BrowseIssues />} />
 
                     <Route
@@ -64,10 +80,8 @@ function App() {
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
 
-                    <Route
-                        path="/plumber-preview"
-                        element={<PlumberPreview />}
-                    />
+
+                    <Route path="*" element={<NotFound />} />
                 </Routes>
 
                 <Footer />

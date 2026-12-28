@@ -34,7 +34,9 @@ const authenticateToken = async (req, res, next) => {
             id: user._id.toString(),
             name: user.name,
             email: user.email,
-            role: user.role
+            role: user.role,
+            department: user.department,
+            notificationsSeenAt: user.notificationsSeenAt
         };
 
         next();
@@ -45,6 +47,18 @@ const authenticateToken = async (req, res, next) => {
             message: "Invalid or expired authentication token."
         });
     }
+};
+
+// Allow only students
+const requireStudent = (req, res, next) => {
+    if (req.user?.role !== "STUDENT") {
+        return res.status(403).json({
+            success: false,
+            message: "Only students can do this."
+        });
+    }
+
+    next();
 };
 
 // Allow only administrators
@@ -61,5 +75,6 @@ const requireAdmin = (req, res, next) => {
 
 module.exports = {
     authenticateToken,
-    requireAdmin
+    requireAdmin,
+    requireStudent
 };

@@ -2,6 +2,8 @@
 const express = require("express");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { findDepartment } = require("../config/departments");
+const { loginLimit, registerLimit } = require("../middleware/rateLimits");
 
 const router = express.Router();
 
@@ -20,8 +22,17 @@ const generateToken = (user) => {
     );
 };
 
+// Account details the website needs after logging in
+const formatUser = (user) => ({
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    department: findDepartment(user.department)
+});
+
 // REGISTER STUDENT
-router.post("/register", async (req, res) => {
+router.post("/register", registerLimit, async (req, res) => {
     try {
         const { name, email, password } = req.body;
 
@@ -85,12 +96,7 @@ router.post("/register", async (req, res) => {
             success: true,
             message: "Student account created successfully.",
             token,
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                role: user.role
-            }
+            user: formatUser(user)
         });
 
     } catch (error) {
@@ -111,7 +117,7 @@ router.post("/register", async (req, res) => {
 });
 
 // LOGIN STUDENT OR ADMIN
-router.post("/login", async (req, res) => {
+router.post("/login", loginLimit, async (req, res) => {
     try {
         const { email, password } = req.body;
 
@@ -162,12 +168,7 @@ router.post("/login", async (req, res) => {
             success: true,
             message: "Login successful.",
             token,
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                role: user.role
-            }
+            user: formatUser(user)
         });
 
     } catch (error) {

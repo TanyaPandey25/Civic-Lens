@@ -1,0 +1,187 @@
+/* =====================================================
+   LIVE REPORT COUNTER in the hero
+   Its height keeps the wall, trees and helper below where they are.
+===================================================== */
+
+.report-counter {
+    position: relative;
+    overflow: hidden;
+
+    width: fit-content;
+    min-width: 440px;
+    min-height: 162px;
+    margin-top: 24px;
+    padding: 2px;
+
+    display: flex;
+
+    /* Shows only as the border, between the edge and the panel */
+    background: rgba(217, 169, 58, 0.34);
+    border-radius: 16px;
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+}
+
+/* A glint of gold that keeps travelling around the border */
+.report-counter::before {
+    position: absolute;
+    content: "";
+    top: 50%;
+    left: 50%;
+    width: 130%;
+    aspect-ratio: 1;
+
+    background: conic-gradient(
+        transparent 72%,
+        var(--champagne) 93%,
+        #FFF3CF 99%,
+        transparent
+    );
+    transform: translate(-50%, -50%);
+    animation: counterGlint 7s linear infinite;
+}
+
+.counter-icon {
+    position: relative;
+    width: 104px;
+    flex-shrink: 0;
+
+    display: grid;
+    place-items: center;
+
+    color: #12312C;
+    background: linear-gradient(160deg, #F0CB6C, var(--champagne) 70%);
+    border-radius: 14px 0 0 14px;
+}
+
+.counter-content {
+    position: relative;
+    flex: 1;
+    padding: 18px 26px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    background: #0A2521;
+    border-radius: 0 14px 14px 0;
+}
+
+.counter-label {
+    color: var(--jade);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.6px;
+}
+
+.counter-number {
+    color: #F9F6EC;
+    font-size: 76px;
+    font-weight: 700;
+    letter-spacing: -4px;
+    line-height: 1.04;
+    font-variant-numeric: tabular-nums;
+}
+
+.counter-plus {
+    margin-left: 5px;
+    color: #EDBE52;
+    font-size: 46px;
+}
+
+.counter-description {
+    color: #D5E1D8;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.counter-live {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    padding: 5px 11px 5px 10px;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    color: #FFFFFF;
+    background: #C93434;
+    border-radius: 20px;
+
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    line-height: 1.3;
+}
+
+.counter-live .live-dot {
+    position: relative;
+    width: 7px;
+    height: 7px;
+    background: #FFFFFF;
+    animation: none;
+}
+
+/* A ring spreading out from the dot, like a signal */
+.counter-live .live-dot::after {
+    position: absolute;
+    content: "";
+    inset: 0;
+    border-radius: 50%;
+    background: #FFFFFF;
+    animation: counterSignal 2s ease-out infinite;
+}
+
+@keyframes counterGlint {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes counterSignal {
+    from { transform: scale(1); opacity: 0.75; }
+    70%, to { transform: scale(2.5); opacity: 0; }
+}
+
+@media (max-width: 900px) {
+    .report-counter {
+        width: 100%;
+        min-width: 0;
+        max-width: 440px;
+    }
+
+    .counter-icon {
+        width: 78px;
+    }
+
+    .counter-content {
+        padding: 18px 20px;
+    }
+}
+
+@media (max-width: 380px) {
+    .counter-icon {
+        width: 52px;
+    }
+
+    .counter-content {
+        padding: 18px 12px;
+    }
+
+    .counter-description {
+        font-size: 13px;
+        letter-spacing: -0.2px;
+    }
+
+    .counter-live {
+        top: 14px;
+        right: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .report-counter::before,
+    .counter-live .live-dot::after {
+        display: none;
+    }
+}

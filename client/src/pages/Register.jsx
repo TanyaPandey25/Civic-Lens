@@ -10,8 +10,9 @@ import {
     Info
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { API } from "../config/api";
+import CampusScene from "../components/CampusScene";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 function Register() {
     const navigate = useNavigate();
@@ -82,7 +83,7 @@ function Register() {
                 </p>
 
                 <h1>
-                    Your campus.
+                    Your campus.<br />
                     Your voice.
                     <span> Your impact.</span>
                 </h1>
@@ -93,6 +94,7 @@ function Register() {
                     attention and action.
                 </p>
 
+                <CampusScene />
                 <span className="auth-decoration">
                     EVERY CONCERN COUNTS.
                 </span>

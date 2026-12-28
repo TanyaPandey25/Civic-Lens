@@ -1,0 +1,376 @@
+/* =====================================================
+   MANAGEMENT: NOTIFICATION BELL AND EMERGENCY ALERT
+===================================================== */
+
+.notification-center {
+    order: 2;
+    position: relative;
+    margin-left: -5px;
+}
+
+@media (max-width: 1240px) {
+    .notification-center {
+        order: 0;
+        margin-left: auto;
+    }
+}
+
+.notification-bell {
+    position: relative;
+}
+
+.notification-bell.has-new svg {
+    transform-origin: top center;
+    animation: bellRing 2.6s ease-in-out 3;
+}
+
+@keyframes bellRing {
+    0%, 32%, 100% { transform: rotate(0); }
+    6%, 18% { transform: rotate(15deg); }
+    12%, 24% { transform: rotate(-13deg); }
+}
+
+.notification-badge {
+    position: absolute;
+    top: -8px;
+    right: -9px;
+    min-width: 20px;
+    padding: 0 5px;
+
+    color: #FFFFFF;
+    background: #B93636;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+}
+
+.notification-panel {
+    position: absolute;
+    top: calc(100% + 14px);
+    right: 0;
+    z-index: 120;
+
+    width: min(410px, calc(100vw - 32px));
+    max-height: min(620px, calc(100vh - 110px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    background: var(--bg-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.28);
+
+    transform-origin: top right;
+    animation: panelIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes panelIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.97);
+    }
+}
+
+@media (max-width: 650px) {
+    .notification-panel {
+        position: fixed;
+        top: 76px;
+        right: 16px;
+    }
+}
+
+.notification-panel header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 18px;
+
+    background: var(--bg-raised);
+    border-bottom: 1px solid var(--border);
+}
+
+.notification-panel h2 {
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 650;
+}
+
+.notification-panel header button {
+    display: grid;
+    padding: 5px;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+}
+
+.notification-panel section {
+    padding: 14px 10px 8px;
+}
+
+.notification-panel section + section {
+    border-top: 1px solid var(--border);
+}
+
+.notification-panel h3 {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 8px 6px;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.notification-empty {
+    padding: 4px 8px 10px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.notification-panel ul {
+    display: grid;
+    gap: 5px;
+    list-style: none;
+}
+
+.notification-panel li {
+    min-width: 0;
+}
+
+/* The admin's own department comes in first, then the rest */
+.notification-panel li {
+    animation: notificationIn 380ms ease backwards;
+    animation-delay: calc(var(--order) * 60ms + 120ms);
+}
+
+.notification-panel section + section li {
+    animation-delay: calc(var(--order) * 60ms + 700ms);
+}
+
+@keyframes notificationIn {
+    from {
+        opacity: 0;
+        transform: translateX(18px);
+    }
+}
+
+.notification-panel li a {
+    display: grid;
+    gap: 3px;
+    padding: 11px 12px;
+    border-radius: 9px;
+    transition: background var(--transition);
+}
+
+.notification-panel li a:hover {
+    background: var(--surface-hover);
+}
+
+.notification-panel li a.is-new {
+    background: var(--accent-soft);
+}
+
+.notification-panel li strong {
+    overflow: hidden;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.notification-meta {
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.notification-level {
+    justify-self: start;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.level-emergency,
+.level-high {
+    color: #FFFFFF;
+    background: #B93636;
+}
+
+.level-medium {
+    color: #2B2210;
+    background: #E3BE6A;
+}
+
+.level-low {
+    color: #12352C;
+    background: #B4D0BC;
+}
+
+.notification-panel .status-badge {
+    justify-self: start;
+}
+
+.notification-footer {
+    display: block;
+    padding: 14px 18px;
+    color: var(--accent);
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 650;
+    text-align: center;
+}
+
+.notification-footer:hover {
+    background: var(--surface-hover);
+}
+
+/* Emergency alert */
+
+.emergency-alert {
+    width: min(620px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    margin: auto;
+    padding: 26px;
+    overflow-y: auto;
+
+    color: #FFFFFF;
+    background: #6E1B1B;
+    border: 2px solid #F08A7D;
+    border-radius: 18px;
+
+    animation:
+        alertIn 380ms cubic-bezier(0.34, 1.5, 0.64, 1),
+        alertGlow 1.5s ease-in-out 380ms infinite alternate;
+}
+
+.emergency-alert::backdrop {
+    background: rgba(35, 6, 6, 0.82);
+}
+
+@keyframes alertIn {
+    from {
+        opacity: 0;
+        transform: scale(0.88);
+    }
+}
+
+@keyframes alertGlow {
+    from { box-shadow: 0 0 0 0 rgba(240, 100, 85, 0.5); }
+    to { box-shadow: 0 0 60px 12px rgba(240, 100, 85, 0.5); }
+}
+
+.emergency-alert header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.emergency-icon {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    color: #6E1B1B;
+    background: #FFD9D2;
+    border-radius: 50%;
+}
+
+.emergency-alert h2 {
+    font-size: 25px;
+    font-weight: 650;
+    letter-spacing: -0.5px;
+    line-height: 1.25;
+}
+
+.emergency-alert header p,
+.emergency-place {
+    color: #FFD9D2;
+    font-size: 14px;
+}
+
+.emergency-alert ul {
+    display: grid;
+    gap: 12px;
+    list-style: none;
+}
+
+.emergency-alert li {
+    padding: 16px 18px;
+    background: rgba(0, 0, 0, 0.24);
+    border-radius: 12px;
+}
+
+.emergency-alert li strong {
+    font-size: 17px;
+}
+
+.emergency-alert li p {
+    overflow-wrap: anywhere;
+}
+
+.emergency-place {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 4px;
+}
+
+.emergency-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+    margin-top: 12px;
+}
+
+.emergency-actions button {
+    padding: 9px 16px;
+    color: #6E1B1B;
+    background: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.emergency-actions a {
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.emergency-dismiss {
+    display: block;
+    margin: 18px auto 0;
+    padding: 8px 14px;
+    color: #FFD9D2;
+    background: none;
+    border: none;
+    font-size: 14px;
+}
+
+.emergency-alert :focus-visible {
+    outline-color: #FFFFFF;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notification-bell.has-new svg,
+    .notification-panel,
+    .notification-panel li,
+    .emergency-alert {
+        animation: none;
+    }
+}

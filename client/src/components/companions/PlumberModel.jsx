@@ -5,7 +5,14 @@ import { useGLTF } from "@react-three/drei";
 import { SkeletonUtils } from "three-stdlib";
 import { MathUtils } from "three";
 
-export function Model({ animation = "idle", ...props }) {
+// How far the lower legs swing: always a little forward of the wall
+const SWING_REST = 0.5;
+const SWING_REACH = 0.48;
+const SWING_SPEED = 2.1;
+
+// pose: "sitting" on the wall, or "peeking" with the wrench held up
+// isStill: hold the pose without moving, for visitors who prefer less movement
+export function Model({ pose = "sitting", isStill = false, ...props }) {
     const group = React.useRef();
 
     const { scene } = useGLTF("/models/companions/plumber.glb");
@@ -61,7 +68,10 @@ export function Model({ animation = "idle", ...props }) {
         leftLeg: nodes.mixamorigLeftLeg,
 
         rightUpLeg: nodes.mixamorigRightUpLeg,
-        rightLeg: nodes.mixamorigRightLeg
+        rightLeg: nodes.mixamorigRightLeg,
+
+        leftFoot: nodes.mixamorigLeftFoot,
+        rightFoot: nodes.mixamorigRightFoot
     }), [nodes]);
 
     // Save original rotations
@@ -83,8 +93,18 @@ export function Model({ animation = "idle", ...props }) {
         leftLeg: bones.leftLeg.rotation.clone(),
 
         rightUpLeg: bones.rightUpLeg.rotation.clone(),
-        rightLeg: bones.rightLeg.rotation.clone()
+        rightLeg: bones.rightLeg.rotation.clone(),
+
+        leftFoot: bones.leftFoot.rotation.clone(),
+        rightFoot: bones.rightFoot.rotation.clone()
     }), [bones]);
+
+    // Lets the helper cast a shadow on the wall
+    React.useEffect(() => {
+        group.current.traverse((object) => {
+            if (object.isSkinnedMesh) object.castShadow = true;
+        });
+    }, [clone]);
 
     // Smooth cursor tracking
     const look = React.useRef({
@@ -95,7 +115,7 @@ export function Model({ animation = "idle", ...props }) {
     useFrame(({ clock, pointer }, delta) => {
         if (!group.current) return;
 
-        const t = clock.elapsedTime;
+        const t = isStill ? 0 : clock.elapsedTime;
 
         // Cursor tracking
         look.current.x = MathUtils.damp(
@@ -143,6 +163,29 @@ export function Model({ animation = "idle", ...props }) {
         bones.head.rotation.z =
             original.head.z + Math.sin(t * 0.7) * 0.015;
 
+        if (pose === "peeking") {
+            // Tilted back upright, glancing between the page and the visitor
+            bones.head.rotation.y =
+                original.head.y + Math.sin(t * 0.55) * 0.2;
+            bones.head.rotation.z =
+                original.head.z - 0.3 + Math.sin(t * 0.9) * 0.05;
+
+            // The wrench is held up beside the face, with a small wave
+            bones.rightArm.rotation.copy(original.rightArm);
+            bones.rightArm.rotation.z += 0.6;
+
+            bones.rightForeArm.rotation.copy(original.rightForeArm);
+            bones.rightForeArm.rotation.z -=
+                1.2 + Math.sin(t * 2.6) * 0.07;
+
+            bones.rightHand.rotation.copy(original.rightHand);
+            bones.rightHand.rotation.x -= 1.4;
+            bones.rightHand.rotation.z = original.rightHand.z +
+                Math.sin(t * 2.6 - 0.6) * 0.1;
+
+            return;
+        }
+
         // Sitting pose — relaxed upper arms
         bones.leftArm.rotation.copy(original.leftArm);
         bones.leftArm.rotation.z -= 0.85;
@@ -173,12 +216,27 @@ export function Model({ animation = "idle", ...props }) {
         bones.rightUpLeg.rotation.copy(original.rightUpLeg);
         bones.rightUpLeg.rotation.x -= Math.PI / 2;
 
-        // Knees bend so lower legs hang down
-        bones.leftLeg.rotation.copy(original.leftLeg);
-        bones.leftLeg.rotation.x += Math.PI / 2;
+        // Lower legs hang over the edge and swing, one after the other.
+        // Each foot trails a little behind its leg.
+        const swingLeg = (leg, foot, restLeg, restFoot, offset) => {
+            const angle = t * SWING_SPEED + offset;
 
-        bones.rightLeg.rotation.copy(original.rightLeg);
-        bones.rightLeg.rotation.x += Math.PI / 2;
+            leg.rotation.copy(restLeg);
+            leg.rotation.x += Math.PI / 2 - SWING_REST -
+                Math.sin(angle) * SWING_REACH;
+
+            foot.rotation.copy(restFoot);
+            foot.rotation.x += Math.sin(angle - 0.7) * 0.16;
+        };
+
+        swingLeg(
+            bones.leftLeg, bones.leftFoot,
+            original.leftLeg, original.leftFoot, 0
+        );
+        swingLeg(
+            bones.rightLeg, bones.rightFoot,
+            original.rightLeg, original.rightFoot, Math.PI * 0.9
+        );
     });
 
     return (

@@ -7,25 +7,25 @@ import {
     ClipboardList,
     RefreshCw,
     SlidersHorizontal,
-    RotateCcw
+    RotateCcw,
+    Search
 } from "lucide-react";
 
 import IssueCard from "../components/IssueCard";
-
-const buildings = [
-    "PJ Block",
-    "PG Block",
-    "Science Block",
-    "Mechanical Block",
-    "APS Block"
-];
-
-const floors = Array.from({ length: 7 }, (_, index) =>
-    String(index + 1)
-);
+import { API } from "../config/api";
+import { useAuth } from "../context/AuthContext";
+import { matchesSearch } from "../utils/searchIssues";
+import {
+    BUILDING_NAMES,
+    OUTDOOR_SPOTS,
+    OUTSIDE,
+    getFloors,
+    getLibraries,
+    getRoomGroups,
+    parsePlace
+} from "../data/campusPlaces";
 
 const severities = ["Low", "Medium", "High"];
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const statuses = [
     "Reported",
@@ -34,45 +34,39 @@ const statuses = [
     "Resolved"
 ];
 
-// Extract building, floor and classroom from the saved location.
-function getLocationParts(location = "") {
-    const parts = location.split(",").map(part => part.trim());
-
-    const floorMatch = parts[1]?.match(/^Floor\s+(\d+)$/i);
-    const classroomMatch = parts[2]?.match(/^CR-\d+$/i);
-
-    return {
-        building: parts[0] || "",
-        floor: floorMatch ? floorMatch[1] : "",
-        classroom: classroomMatch ? parts[2] : ""
-    };
-}
-
 function BrowseIssues() {
+    const { user, isAdmin } = useAuth();
+
     const [issues, setIssues] = useState([]);
+    const [departments, setDepartments] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
+    const [search, setSearch] = useState("");
+
     // Filter states
     const [building, setBuilding] = useState("");
-    const [floor, setFloor] = useState("");
-    const [classroom, setClassroom] = useState("");
+    const [area, setArea] = useState("");
+    const [room, setRoom] = useState("");
     const [category, setCategory] = useState("");
     const [severity, setSeverity] = useState("");
     const [status, setStatus] = useState("");
 
-    const classrooms = floor
-        ? Array.from({ length: 8 }, (_, index) =>
-            `CR-${floor}0${index + 1}`
-        )
-        : [];
+    // Management only. Starts on the admin's own department.
+    const ownDepartment = isAdmin ? user.department : null;
+    const [department, setDepartment] = useState(ownDepartment?.id || "");
 
     const fetchIssues = async () => {
         try {
             setLoading(true);
             setError("");
 
-            const response = await axios.get(`${API}/issues`);
+            const [response, departmentResponse] = await Promise.all([
+                axios.get(`${API}/issues`),
+                isAdmin ? axios.get(`${API}/departments`) : null
+            ]);
+
+            setDepartments(departmentResponse?.data.departments || []);
             setIssues(
                 Array.isArray(response.data.issues)
                     ? response.data.issues
@@ -94,26 +88,61 @@ function BrowseIssues() {
     const categories = [
         ...new Set(
             issues
-                .map(issue => issue.category || "General")
-                .filter(Boolean)
+                .flatMap(issue => [
+                    issue.category || "General",
+                    ...(issue.otherCategories || [])
+                ])
         )
     ].sort((a, b) => a.localeCompare(b));
 
+    const selectedDepartment = departments.find(
+        item => item.id === department
+    );
+
+    // Places on the campus list, then any others that saved reports mention,
+    // such as a lab that a student typed in
+    const savedPlaces = issues.map(issue => parsePlace(issue.location));
+
+    const areas = [
+        ...new Set([
+            ...(building === OUTSIDE
+                ? OUTDOOR_SPOTS
+                : [...getFloors(building), ...getLibraries(building)]),
+            ...savedPlaces
+                .filter(place => place.building === building)
+                .map(place => place.area)
+        ])
+    ].filter(Boolean);
+
+    const rooms = [
+        ...new Set([
+            ...getRoomGroups(building, area).flatMap(group => group.rooms),
+            ...savedPlaces
+                .filter(place =>
+                    place.building === building && place.area === area
+                )
+                .map(place => place.room)
+        ])
+    ].filter(Boolean);
+
     // Apply all selected filters together.
     const filteredIssues = issues.filter(issue => {
-        const locationParts = getLocationParts(issue.location || "");
+        const place = parsePlace(issue.location);
 
         const matchesBuilding =
-            !building || locationParts.building === building;
+            !building || place.building === building;
 
-        const matchesFloor =
-            !floor || locationParts.floor === floor;
+        const matchesArea = !area || place.area === area;
+        const matchesRoom = !room || place.room === room;
 
-        const matchesClassroom =
-            !classroom || locationParts.classroom === classroom;
+        // A report about two problems belongs to both categories
+        const issueCategories = [
+            issue.category || "General",
+            ...(issue.otherCategories || [])
+        ];
 
         const matchesCategory =
-            !category || (issue.category || "General") === category;
+            !category || issueCategories.includes(category);
 
         const matchesSeverity =
             !severity || issue.severity === severity;
@@ -121,38 +150,49 @@ function BrowseIssues() {
         const matchesStatus =
             !status || issue.status === status;
 
+        const matchesDepartment =
+            !selectedDepartment ||
+            issueCategories.some(item =>
+                selectedDepartment.categories.includes(item)
+            );
+
         return (
+            matchesSearch(issue, search) &&
             matchesBuilding &&
-            matchesFloor &&
-            matchesClassroom &&
+            matchesArea &&
+            matchesRoom &&
             matchesCategory &&
             matchesSeverity &&
-            matchesStatus
+            matchesStatus &&
+            matchesDepartment
         );
     });
 
     const hasActiveFilters =
-        building || floor || classroom ||
-        category || severity || status;
+        search.trim() ||
+        building || area || room ||
+        category || severity || status || department;
 
     const clearFilters = () => {
+        setSearch("");
         setBuilding("");
-        setFloor("");
-        setClassroom("");
+        setArea("");
+        setRoom("");
         setCategory("");
         setSeverity("");
         setStatus("");
+        setDepartment("");
     };
 
     const handleBuildingChange = (event) => {
         setBuilding(event.target.value);
-        setFloor("");
-        setClassroom("");
+        setArea("");
+        setRoom("");
     };
 
-    const handleFloorChange = (event) => {
-        setFloor(event.target.value);
-        setClassroom("");
+    const handleAreaChange = (event) => {
+        setArea(event.target.value);
+        setRoom("");
     };
 
     return (
@@ -198,7 +238,7 @@ function BrowseIssues() {
                     onClick={fetchIssues}
                     disabled={loading}
                 >
-                    <RefreshCw size={14} />
+                    <RefreshCw size={16} />
                     Refresh
                 </button>
 
@@ -211,12 +251,12 @@ function BrowseIssues() {
                     <div className="filters-heading">
 
                         <div className="filters-title">
-                            <SlidersHorizontal size={17} />
+                            <SlidersHorizontal size={22} />
 
                             <div>
                                 <h2>Filter reports</h2>
                                 <p>
-                                    Narrow down issues by location and status.
+                                    Search, or narrow down issues by location and status.
                                 </p>
                             </div>
                         </div>
@@ -227,14 +267,53 @@ function BrowseIssues() {
                                 className="clear-filters-button"
                                 onClick={clearFilters}
                             >
-                                <RotateCcw size={13} />
+                                <RotateCcw size={16} />
                                 Clear filters
                             </button>
                         )}
 
                     </div>
 
+                    <div className="issue-search">
+                        <Search size={19} />
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={event => setSearch(event.target.value)}
+                            placeholder="Search by problem or place, such as projector or CR-203"
+                            aria-label="Search issues"
+                        />
+                    </div>
+
                     <div className="filters-grid">
+
+                        {isAdmin && (
+                            <div className="filter-field">
+                                <label htmlFor="filter-department">
+                                    Department
+                                </label>
+
+                                <select
+                                    id="filter-department"
+                                    value={department}
+                                    onChange={event => {
+                                        setDepartment(event.target.value);
+                                        setCategory("");
+                                    }}
+                                >
+                                    <option value="">All departments</option>
+
+                                    {departments.map(item => (
+                                        <option key={item.id} value={item.id}>
+                                            {item.name}
+                                            {item.id === ownDepartment?.id
+                                                ? " (yours)"
+                                                : ""}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
 
                         <div className="filter-field">
                             <label htmlFor="filter-building">
@@ -248,7 +327,7 @@ function BrowseIssues() {
                             >
                                 <option value="">All buildings</option>
 
-                                {buildings.map(item => (
+                                {[...BUILDING_NAMES, OUTSIDE].map(item => (
                                     <option key={item} value={item}>
                                         {item}
                                     </option>
@@ -257,42 +336,48 @@ function BrowseIssues() {
                         </div>
 
                         <div className="filter-field">
-                            <label htmlFor="filter-floor">
-                                Floor
+                            <label htmlFor="filter-area">
+                                {building === OUTSIDE ? "Spot" : "Floor"}
                             </label>
 
                             <select
-                                id="filter-floor"
-                                value={floor}
-                                onChange={handleFloorChange}
-                                disabled={!building}
+                                id="filter-area"
+                                value={area}
+                                onChange={handleAreaChange}
+                                disabled={areas.length === 0}
                             >
-                                <option value="">All floors</option>
+                                <option value="">
+                                    {building === OUTSIDE
+                                        ? "All spots"
+                                        : "All floors"}
+                                </option>
 
-                                {floors.map(item => (
+                                {areas.map(item => (
                                     <option key={item} value={item}>
-                                        Floor {item}
+                                        {item}
                                     </option>
                                 ))}
                             </select>
                         </div>
 
                         <div className="filter-field">
-                            <label htmlFor="filter-classroom">
-                                Classroom
+                            <label htmlFor="filter-room">
+                                Room or area
                             </label>
 
                             <select
-                                id="filter-classroom"
-                                value={classroom}
+                                id="filter-room"
+                                value={room}
                                 onChange={event =>
-                                    setClassroom(event.target.value)
+                                    setRoom(event.target.value)
                                 }
-                                disabled={!floor}
+                                disabled={!area || rooms.length === 0}
                             >
-                                <option value="">All classrooms</option>
+                                <option value="">
+                                    All rooms and areas
+                                </option>
 
-                                {classrooms.map(item => (
+                                {rooms.map(item => (
                                     <option key={item} value={item}>
                                         {item}
                                     </option>
@@ -430,8 +515,8 @@ function BrowseIssues() {
                     <h2>No matching reports.</h2>
 
                     <p>
-                        No reports match all the selected filters.
-                        Try changing your selections or clearing them.
+                        No reports match your search and filters. Try
+                        fewer words, or clear them all.
                     </p>
 
                     <button
@@ -448,10 +533,11 @@ function BrowseIssues() {
             ) : (
 
                 <div className="issues-grid">
-                    {filteredIssues.map(issue => (
+                    {filteredIssues.map((issue, index) => (
                         <IssueCard
                             key={issue.id}
                             issue={issue}
+                            order={index}
                         />
                     ))}
                 </div>

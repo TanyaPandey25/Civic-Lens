@@ -30,6 +30,12 @@ const issueSchema = new mongoose.Schema(
             default: []
         },
 
+        // Photos that may not show the problem, for management to check
+        photoWarnings: {
+            type: [{ _id: false, imageUrl: String, message: String }],
+            default: []
+        },
+
         category: {
             type: String,
             default: "General"
@@ -52,11 +58,56 @@ const issueSchema = new mongoose.Schema(
             default: "Reported"
         },
 
+        // When management last changed the status
+        statusChangedAt: {
+            type: Date,
+            default: null
+        },
+
+        // Students who said they have this problem too, without a report
+        supporters: {
+            type: [{
+                _id: false,
+                user: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: "User"
+                },
+                at: Date
+            }],
+            default: []
+        },
+
         // Account that submitted this report
         createdBy: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
             default: null
+        },
+
+        // The student ticked "someone could get hurt right now"
+        markedDangerous: {
+            type: Boolean,
+            default: false
+        },
+
+        // Result of the text analysis. An older or missing version is
+        // analysed again when the server starts.
+        analysis: {
+            version: Number,
+            category: String,
+            otherCategories: [String],
+            severity: String,
+            severityReason: String,
+            isEmergency: Boolean
+        },
+
+        // Set when this report describes a problem that was already
+        // reported. Points to the main issue it is counted under.
+        duplicateOf: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Issue",
+            default: null,
+            index: true
         }
     },
     {

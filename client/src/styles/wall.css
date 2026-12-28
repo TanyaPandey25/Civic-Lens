@@ -1,0 +1,107 @@
+/* =====================================================
+   BRICK WALL between the hero and About
+   Layers, back to front: page background, wall, text, helper.
+   Loaded after home.css.
+===================================================== */
+
+.hero {
+    z-index: 0;
+
+    /* The wall replaces the gold line; the space it used is kept */
+    border-bottom-color: transparent;
+}
+
+/* The ring behind the helper would cut across the bricks */
+.hero::after {
+    display: none;
+}
+
+/* Takes up no room of its own */
+.hero-ledge {
+    position: relative;
+    height: 0;
+}
+
+.brick-wall {
+    --above: 96px;
+    --clear-from: 40%;
+    --clear-to: 62%;
+
+    position: absolute;
+    z-index: 1;
+    top: calc(-1 * var(--above) + 2px);
+    left: 0;
+    right: 0;
+    height: 352px;
+    pointer-events: none;
+
+    /* A clear top edge all the way along. Below it the wall fades back
+       behind the text on the left and melts away towards the bottom. */
+    --edge: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.72) calc(var(--above) + 16px),
+        transparent calc(var(--above) + 62px)
+    );
+    --beside-text: linear-gradient(
+        to right,
+        rgba(0, 0, 0, 0.18) var(--clear-from),
+        rgba(0, 0, 0, 0.84) var(--clear-to)
+    );
+    --downwards: linear-gradient(
+        to bottom,
+        #000 calc(var(--above) + 70px),
+        transparent 100%
+    );
+
+    -webkit-mask-image: var(--edge), var(--beside-text), var(--downwards);
+    mask-image: var(--edge), var(--beside-text), var(--downwards);
+    -webkit-mask-composite: source-over, source-in;
+    mask-composite: add, intersect;
+}
+
+/* The text always sits in front of the wall */
+#about > * {
+    position: relative;
+    z-index: 2;
+}
+
+/* Lifted so the helper sits on the bricks with both legs over the edge */
+.hero-companion {
+    z-index: 3;
+    bottom: -174px;
+}
+
+@media (max-width: 900px) {
+    .brick-wall {
+        --clear-from: 52%;
+        --clear-to: 74%;
+    }
+}
+
+@media (max-width: 650px) {
+    /* Room for the helper, who sits above the wall here too */
+    .hero {
+        padding-bottom: 270px;
+    }
+
+    .hero-companion {
+        position: absolute;
+        right: 0;
+        bottom: -131px;
+        height: 380px;
+    }
+
+    .companion-model {
+        height: 380px;
+
+        /* Ends the helper's shadow before it reaches the About heading */
+        -webkit-mask-image: linear-gradient(to top, transparent 58px, #000 80px);
+        mask-image: linear-gradient(to top, transparent 58px, #000 80px);
+    }
+
+    .brick-wall {
+        height: 300px;
+        --clear-from: 100%;
+        --clear-to: 101%;
+    }
+}

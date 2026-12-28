@@ -1,29 +1,23 @@
 
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { API } from "../config/api";
+import LocationPicker from "../components/LocationPicker";
+import { EMPTY_PLACE, formatPlace } from "../data/campusPlaces";
+import { shrinkImage } from "../utils/shrinkImage";
 import {
+    TriangleAlert,
     Upload,
     Image as ImageIcon,
     X,
     ArrowRight,
+    Check,
     CheckCircle2
 } from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
-
-const buildings = [
-    "PJ Block",
-    "PG Block",
-    "Science Block",
-    "Mechanical Block",
-    "APS Block"
-];
-
-const floors = Array.from({ length: 7 }, (_, index) =>
-    String(index + 1)
-);
-
+const MIN_DESCRIPTION = 5;
 const MAX_IMAGES = 4;
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
@@ -37,23 +31,35 @@ function ReportIssue() {
     const { token } = useAuth();
 
     const [description, setDescription] = useState("");
-    const [building, setBuilding] = useState("");
-    const [floor, setFloor] = useState("");
-    const [classroom, setClassroom] = useState("");
+    const [place, setPlace] = useState(EMPTY_PLACE);
+    const location = formatPlace(place);
+
+    const [markedDangerous, setMarkedDangerous] = useState(false);
 
     const [images, setImages] = useState([]);
     const [previewUrls, setPreviewUrls] = useState([]);
     const [isDragging, setIsDragging] = useState(false);
 
+    // Why the server doubts each photo, in the same order as the photos
+    const [photoWarnings, setPhotoWarnings] = useState([]);
+    const hasPhotoWarnings = photoWarnings.some(Boolean);
+
     const [message, setMessage] = useState("");
     const [messageType, setMessageType] = useState("success");
+    const [submittedIssue, setSubmittedIssue] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
-    const classrooms = floor
-        ? Array.from({ length: 8 }, (_, index) =>
-            `CR-${floor}0${index + 1}`
-        )
-        : [];
+    const missingCharacters = Math.max(
+        0,
+        MIN_DESCRIPTION - description.trim().length
+    );
+
+    // Steps shown beside the form, ticked off as they are filled in
+    const steps = [
+        { label: "Describe it", isDone: missingCharacters === 0 },
+        { label: "Say where it is", isDone: Boolean(location) },
+        { label: "Add a photo", isDone: images.length > 0 }
+    ];
 
     // Generate preview URLs whenever the selected images change.
     useEffect(() => {
@@ -68,21 +74,13 @@ function ReportIssue() {
         };
     }, [images]);
 
-    const handleBuildingChange = (event) => {
-        setBuilding(event.target.value);
-        setFloor("");
-        setClassroom("");
-        setMessage("");
-    };
-
-    const handleFloorChange = (event) => {
-        setFloor(event.target.value);
-        setClassroom("");
+    const handlePlaceChange = (newPlace) => {
+        setPlace(newPlace);
         setMessage("");
     };
 
     // Validate and add multiple images.
-    const handleImages = (files) => {
+    const handleImages = async (files) => {
         const selectedFiles = Array.from(files);
 
         if (selectedFiles.length === 0) return;
@@ -103,21 +101,31 @@ function ReportIssue() {
                 );
                 return;
             }
-
-            if (file.size > MAX_IMAGE_SIZE) {
-                setMessageType("error");
-                setMessage(
-                    `${file.name}: Image size must not exceed 5 MB.`
-                );
-                return;
-            }
         }
 
-        setImages(previousImages => [
-            ...previousImages,
-            ...selectedFiles
-        ]);
+        const readyFiles = await Promise.all(
+            selectedFiles.map(file =>
+                file.size > MAX_IMAGE_SIZE ? shrinkImage(file) : file
+            )
+        );
 
+        const failedIndex = readyFiles.findIndex(
+            file => !file || file.size > MAX_IMAGE_SIZE
+        );
+
+        if (failedIndex !== -1) {
+            setMessageType("error");
+            setMessage(
+                `${selectedFiles[failedIndex].name} could not be opened. Please choose another photo.`
+            );
+            return;
+        }
+
+        setImages(previousImages =>
+            [...previousImages, ...readyFiles].slice(0, MAX_IMAGES)
+        );
+
+        setPhotoWarnings([]);
         setMessage("");
     };
 
@@ -154,6 +162,12 @@ function ReportIssue() {
             )
         );
 
+        setPhotoWarnings(previousWarnings =>
+            previousWarnings.filter(
+                (_, index) => index !== indexToRemove
+            )
+        );
+
         setMessage("");
     };
 
@@ -166,17 +180,31 @@ function ReportIssue() {
             return;
         }
 
+        // The browser accepts a required box that holds only spaces
+        if (!location) {
+            setMessageType("error");
+            setMessage("Say where the problem is.");
+            return;
+        }
+
+        if (images.length === 0) {
+            setMessageType("error");
+            setMessage("Add at least one photo of the problem.");
+            document.getElementById("issue-image").focus();
+            return;
+        }
+
         try {
             setSubmitting(true);
             setMessage("");
-
-            const location =
-                `${building}, Floor ${floor}, ${classroom}`;
+            setSubmittedIssue(null);
 
             const formData = new FormData();
 
             formData.append("description", description);
             formData.append("location", location);
+            formData.append("markedDangerous", String(markedDangerous));
+            formData.append("photosConfirmed", String(hasPhotoWarnings));
 
             images.forEach(image => {
                 formData.append("images", image);
@@ -196,17 +224,20 @@ function ReportIssue() {
                 response.data.message || "Your report has been submitted."
             );
             setMessageType("success");
+            setSubmittedIssue(response.data.report || null);
 
             setDescription("");
-            setBuilding("");
-            setFloor("");
-            setClassroom("");
+            setPlace(EMPTY_PLACE);
+            setMarkedDangerous(false);
             setImages([]);
+            setPhotoWarnings([]);
 
             const input = document.getElementById("issue-image");
             if (input) input.value = "";
 
         } catch (error) {
+            setPhotoWarnings(error.response?.data?.photoWarnings || []);
+
             setMessage(
                 error.response?.data?.message ||
                 "Unable to submit report. Please try again."
@@ -242,6 +273,22 @@ function ReportIssue() {
                         there's a record of it.
                     </p>
 
+                    <ol className="report-steps">
+                        {steps.map(step => (
+                            <li
+                                key={step.label}
+                                className={step.isDone ? "is-done" : ""}
+                            >
+                                <span>
+                                    {step.isDone && (
+                                        <Check size={15} strokeWidth={3} />
+                                    )}
+                                </span>
+                                {step.label}
+                            </li>
+                        ))}
+                    </ol>
+
                     <div className="report-aside-note">
                         <CheckCircle2 size={18} />
 
@@ -270,6 +317,9 @@ function ReportIssue() {
 
                         <label htmlFor="issue-description">
                             Describe the issue
+                            <span className="optional-text">
+                                {" "}(at least {MIN_DESCRIPTION} characters)
+                            </span>
                         </label>
 
                         <textarea
@@ -280,86 +330,54 @@ function ReportIssue() {
                             }
                             placeholder="Tell us what happened..."
                             required
-                            minLength={5}
+                            minLength={MIN_DESCRIPTION}
+                            aria-describedby="description-hint"
                         />
 
-                        <label htmlFor="issue-building">
-                            Select building
-                        </label>
-
-                        <select
-                            id="issue-building"
-                            value={building}
-                            onChange={handleBuildingChange}
-                            required
+                        <p
+                            id="description-hint"
+                            className="description-hint"
+                            role="status"
                         >
-                            <option value="">
-                                Choose a building
-                            </option>
+                            {description && missingCharacters > 0 &&
+                                `Too short. Please write at least ${missingCharacters} more ${
+                                    missingCharacters === 1
+                                        ? "character"
+                                        : "characters"
+                                }.`}
+                        </p>
 
-                            {buildings.map(item => (
-                                <option key={item} value={item}>
-                                    {item}
-                                </option>
-                            ))}
-                        </select>
-
-                        <label htmlFor="issue-floor">
-                            Select floor
-                        </label>
-
-                        <select
-                            id="issue-floor"
-                            value={floor}
-                            onChange={handleFloorChange}
-                            disabled={!building}
-                            required
+                        <label
+                            htmlFor="issue-dangerous"
+                            className="danger-check"
                         >
-                            <option value="">
-                                {building
-                                    ? "Choose a floor"
-                                    : "Select a building first"
+                            <input
+                                id="issue-dangerous"
+                                type="checkbox"
+                                checked={markedDangerous}
+                                onChange={event =>
+                                    setMarkedDangerous(event.target.checked)
                                 }
-                            </option>
+                            />
 
-                            {floors.map(item => (
-                                <option key={item} value={item}>
-                                    Floor {item}
-                                </option>
-                            ))}
-                        </select>
-
-                        <label htmlFor="issue-classroom">
-                            Select classroom
+                            <span>
+                                <strong>
+                                    Someone could get hurt right now
+                                </strong>
+                                Tick this for anything dangerous. Staff are
+                                alerted immediately.
+                            </span>
                         </label>
 
-                        <select
-                            id="issue-classroom"
-                            value={classroom}
-                            onChange={event =>
-                                setClassroom(event.target.value)
-                            }
-                            disabled={!floor}
-                            required
-                        >
-                            <option value="">
-                                {floor
-                                    ? "Choose a classroom"
-                                    : "Select a floor first"
-                                }
-                            </option>
-
-                            {classrooms.map(item => (
-                                <option key={item} value={item}>
-                                    {item}
-                                </option>
-                            ))}
-                        </select>
+                        <LocationPicker
+                            place={place}
+                            onChange={handlePlaceChange}
+                        />
 
                         <label htmlFor="issue-image">
                             Photographs
                             <span className="optional-text">
-                                {" "}(Optional)
+                                {" "}(at least one)
                             </span>
                         </label>
 
@@ -386,7 +404,8 @@ function ReportIssue() {
                                 </strong>
 
                                 <span>
-                                    JPG, PNG or WEBP · Maximum 5 MB each
+                                    JPG, PNG or WEBP. Only take a photo if
+                                    it is safe.
                                 </span>
 
                                 <span>
@@ -399,12 +418,16 @@ function ReportIssue() {
                                 type="file"
                                 accept="image/jpeg,image/png,image/webp"
                                 onChange={handleImageChange}
+                                className="visually-hidden"
                                 multiple
-                                hidden
                             />
 
                             {images.length > 0 && (
-                                <div className="image-preview">
+                                <div
+                                    className={`image-preview ${
+                                        submitting ? "is-checking" : ""
+                                    }`}
+                                >
 
                                     <div className="preview-heading">
                                         <span>
@@ -417,7 +440,11 @@ function ReportIssue() {
 
                                         {images.map((image, index) => (
                                             <div
-                                                className="image-preview-item"
+                                                className={`image-preview-item ${
+                                                    photoWarnings[index]
+                                                        ? "is-doubtful"
+                                                        : ""
+                                                }`}
                                                 key={`${image.name}-${index}`}
                                             >
                                                 {previewUrls[index] && (
@@ -436,6 +463,12 @@ function ReportIssue() {
                                                     <X size={14} />
                                                     Remove
                                                 </button>
+
+                                                {photoWarnings[index] && (
+                                                    <p>
+                                                        {photoWarnings[index]}
+                                                    </p>
+                                                )}
                                             </div>
                                         ))}
 
@@ -446,14 +479,30 @@ function ReportIssue() {
 
                         </div>
 
+                        {hasPhotoWarnings && (
+                            <p className="photo-check" role="alert">
+                                <TriangleAlert size={20} />
+                                <span>
+                                    <strong>
+                                        Do your photos show the problem?
+                                    </strong>
+                                    Replace the marked ones, or submit anyway
+                                    if they are right. Management will see
+                                    that they need checking.
+                                </span>
+                            </p>
+                        )}
+
                         <button
                             type="submit"
                             className="primary-button full-width"
                             disabled={submitting}
                         >
                             {submitting
-                                ? "Submitting report..."
-                                : "Submit report"
+                                ? "Checking photos and submitting..."
+                                : hasPhotoWarnings
+                                    ? "Submit anyway"
+                                    : "Submit report"
                             }
 
                             {!submitting && <ArrowRight size={15} />}
@@ -461,7 +510,7 @@ function ReportIssue() {
 
                     </form>
 
-                    {message && (
+                    {message && !hasPhotoWarnings && (
                         <p
                             className={
                                 messageType === "error"
@@ -472,6 +521,45 @@ function ReportIssue() {
                         >
                             {message}
                         </p>
+                    )}
+
+                    {message && messageType === "success" && submittedIssue && (
+                        <div className="submitted-summary">
+                            {submittedIssue.isEmergency && (
+                                <p>
+                                    <strong>
+                                        This looks like an emergency.
+                                    </strong>
+                                    {" "}Move to a safe place and tell campus
+                                    staff or security in person. Do not rely
+                                    on this report alone.
+                                </p>
+                            )}
+
+                            <dl>
+                                <div>
+                                    <dt>Category</dt>
+                                    <dd>
+                                        {[
+                                            submittedIssue.category,
+                                            ...(submittedIssue.otherCategories || [])
+                                        ].join(", ")}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>Severity</dt>
+                                    <dd>{submittedIssue.severity}</dd>
+                                </div>
+                                <div>
+                                    <dt>Students reporting</dt>
+                                    <dd>{submittedIssue.reportCount}</dd>
+                                </div>
+                            </dl>
+
+                            <Link to={`/issues/${submittedIssue.id}`}>
+                                View the issue
+                            </Link>
+                        </div>
                     )}
 
                 </section>

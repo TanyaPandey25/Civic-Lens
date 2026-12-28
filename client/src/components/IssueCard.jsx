@@ -1,12 +1,13 @@
-
 import { Link } from "react-router-dom";
-import { MapPin, ArrowUpRight, Users } from "lucide-react";
+import { MapPin, ArrowUpRight, Siren, Users } from "lucide-react";
+
+import CategoryTag from "./CategoryTag";
 import StatusBadge from "./StatusBadge";
+import { resolveImageUrl } from "../config/api";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
-const SERVER_URL = API.replace(/\/api\/?$/, "");
+const MAX_PHOTOS = 4;
 
-function IssueCard({ issue }) {
+function IssueCard({ issue, order = 0 }) {
     const images = issue.imageUrls?.length
         ? issue.imageUrls
         : issue.imageUrl
@@ -14,100 +15,68 @@ function IssueCard({ issue }) {
             : [];
 
     const cardHeading = issue.description || issue.title;
+    const reportCount = issue.reportCount || 1;
 
     return (
         <Link
             to={`/issues/${issue.id}`}
             className="issue-card"
             aria-label={`View details for ${cardHeading}`}
-            style={{
-                display: "flex",
-                flexDirection: "column",
-                height: "100%"
-            }}
+            style={{ "--order": Math.min(order, 11) }}
         >
             <div className="issue-card-top">
-                <span className="category">
-                    {issue.category}
+                <span className="category-tags">
+                    {[issue.category, ...(issue.otherCategories || [])].map(
+                        category => (
+                            <CategoryTag key={category} category={category} />
+                        )
+                    )}
                 </span>
 
                 <StatusBadge status={issue.status} />
             </div>
 
-            <h3
-                style={{
-                    display: "-webkit-box",
-                    WebkitBoxOrient: "vertical",
-                    WebkitLineClamp: 2,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    lineHeight: "1.4",
-                    minHeight: "2.8em",
-                    maxHeight: "2.8em",
-                    overflowWrap: "normal"
-                }}
-            >
-                {cardHeading}
-            </h3>
+            <h3>{cardHeading}</h3>
 
             <p className="location">
-                <MapPin size={13} />
+                <MapPin size={16} />
                 {issue.location}
             </p>
 
-            <p>
-                Severity: <strong>{issue.severity}</strong>
+            <p className="issue-card-severity">
+                {issue.isEmergency && issue.status !== "Resolved" ? (
+                    <span className="issue-card-emergency">
+                        <Siren size={15} />
+                        Emergency
+                    </span>
+                ) : (
+                    <>Severity: <strong>{issue.severity}</strong></>
+                )}
             </p>
 
             {images.length > 0 && (
-                <div
-                    className="issue-card-images"
-                    style={{
-                        display: "grid",
-                        gridTemplateColumns: images.length === 1
-                            ? "110px"
-                            : `repeat(${Math.min(images.length, 4)}, minmax(0, 1fr))`,
-                        gap: "8px",
-                        marginTop: "12px",
-                        marginBottom: "12px",
-                        height: "72px",
-                        overflow: "hidden"
-                    }}
-                >
-                    {images.slice(0, 4).map((image, index) => (
+                <div className="issue-card-images">
+                    {images.slice(0, MAX_PHOTOS).map((image, index) => (
                         <img
-                            key={`${image}-${index}`}
-                            src={`${SERVER_URL}${image}`}
+                            key={image}
+                            src={resolveImageUrl(image)}
                             alt={`Issue photograph ${index + 1}`}
                             loading="lazy"
-                            style={{
-                                display: "block",
-                                width: "100%",
-                                height: "72px",
-                                objectFit: "cover",
-                                borderRadius: "6px"
+                            onError={event => {
+                                event.currentTarget.hidden = true;
                             }}
                         />
                     ))}
                 </div>
             )}
 
-            <div
-                className="issue-card-bottom"
-                style={{
-                    marginTop: "auto",
-                    paddingTop: "14px"
-                }}
-            >
+            <div className="issue-card-bottom">
                 <span className="view-details-btn">
-                    <Users size={13} />
-                    {issue.reportCount || 1} student report(s)
+                    <Users size={16} />
+                    {reportCount} {reportCount === 1 ? "student has" : "students have"} this problem
                 </span>
 
-                <ArrowUpRight
-                    size={17}
-                    color="var(--teal)"
-                />
+                <ArrowUpRight size={20} color="var(--teal)" />
             </div>
         </Link>
     );

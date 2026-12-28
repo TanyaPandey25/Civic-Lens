@@ -10,8 +10,9 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
+import { API } from "../config/api";
+import CampusScene from "../components/CampusScene";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 function Login() {
     const navigate = useNavigate();
@@ -70,6 +71,7 @@ function Login() {
                     shaping your campus.
                 </p>
 
+                <CampusScene />
                 <span className="auth-decoration">
                     A CAMPUS THAT LISTENS.
                 </span>
