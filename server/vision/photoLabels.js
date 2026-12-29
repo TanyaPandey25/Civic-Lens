@@ -137,4 +137,21 @@ const UNRELATED_PHOTOS = [
     }
 ];
 
-module.exports = { PROBLEM_PHOTOS, UNRELATED_PHOTOS };
+// Subjects that break the community guidelines, so the photo is refused
+const OFFENSIVE_PHOTOS = [
+    {
+        subject: "a rude gesture",
+        labels: ["a photo of a person showing the middle finger"],
+        relevantWhen: words("injur* hurt cut wound* finger hand bandage*")
+    },
+    {
+        subject: "something violent or gory",
+        labels: ["a gory photo of a dead body"],
+        relevantWhen: words(
+            "injur* hurt cut wound* blood bleed* accident attack* bitten " +
+            "fight* fell dead animal"
+        )
+    }
+];
+
+module.exports = { OFFENSIVE_PHOTOS, PROBLEM_PHOTOS, UNRELATED_PHOTOS };

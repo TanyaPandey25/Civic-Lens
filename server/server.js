@@ -44,6 +44,11 @@ const {
 } = require("./services/notificationService");
 
 const {
+    createMonthlyReport,
+    parseMonth
+} = require("./services/monthlyReportService");
+
+const {
     UnreadablePhotoError,
     deletePhotos,
     inspectPhotos,
@@ -54,9 +59,18 @@ const {
 const Photo = require("./models/Photo");
 const { analyzeIssue } = require("./nlp/analyzeIssue");
 const { CATEGORIES, DEPARTMENTS } = require("./config/departments");
+const {
+    hasOffensiveWords,
+    maskOffensiveWords
+} = require("./moderation/offensiveWords");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+const OFFENSIVE_TEXT_MESSAGE =
+    "Some words here go against our community guidelines. Please reword " +
+    "it and send it again. If you are repeating what someone else said, " +
+    "just say that they used abusive words.";
 
 // Photos from before they were kept in the database
 const uploadDir = path.join(__dirname, "uploads");
@@ -272,22 +286,50 @@ app.post(
                 });
             }
 
-            const cleanedDescription = description.trim();
-
             const markedDangerous = req.body.markedDangerous === "true";
 
-            const photos = await inspectPhotos(
+            // An emergency is never held up. Offensive words are hidden and
+            // offensive photos are left out instead.
+            const isUrgent =
+                markedDangerous ||
+                (await analyzeIssue(description)).isEmergency;
+
+            const isOffensive =
+                hasOffensiveWords(description) || hasOffensiveWords(location);
+
+            if (isOffensive && !isUrgent) {
+                return res.status(400).json({
+                    success: false,
+                    message: OFFENSIVE_TEXT_MESSAGE
+                });
+            }
+
+            const cleanedDescription = maskOffensiveWords(description.trim());
+
+            const checkedPhotos = await inspectPhotos(
                 uploadedFiles,
                 cleanedDescription
             );
 
-            // Ask the student to look again before accepting a doubtful
-            // photo. Never hold up an emergency for this.
+            const photos = checkedPhotos.filter(photo => !photo.isOffensive);
+            const refusedCount = checkedPhotos.length - photos.length;
+
+            if (refusedCount > 0 && !isUrgent) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please remove the marked photos.",
+                    photoWarnings: checkedPhotos.map(photo => photo.warning),
+                    refusedPhotos: checkedPhotos.map(
+                        photo => photo.isOffensive
+                    )
+                });
+            }
+
+            // Ask the student to look again before accepting a doubtful photo
             const needsConfirmation =
                 photos.some(photo => photo.warning) &&
                 req.body.photosConfirmed !== "true" &&
-                !markedDangerous &&
-                !(await analyzeIssue(cleanedDescription)).isEmergency;
+                !isUrgent;
 
             if (needsConfirmation) {
                 return res.status(422).json({
@@ -297,11 +339,11 @@ app.post(
                 });
             }
 
-            savedPhotos = await savePhotos(photos);
+            if (photos.length > 0) savedPhotos = await savePhotos(photos);
 
             const { issue, isMerged } = await createReport({
                 description: cleanedDescription,
-                location: location.trim(),
+                location: maskOffensiveWords(location.trim()),
                 imageUrls: savedPhotos,
                 photoWarnings: photos.flatMap(({ warning }, index) =>
                     warning
@@ -314,11 +356,15 @@ app.post(
 
             savedPhotos = [];
 
+            const message = isMerged
+                ? "This problem was already reported, so we added your report to the same issue."
+                : "Report submitted and saved successfully";
+
             return res.status(201).json({
                 success: true,
-                message: isMerged
-                    ? "This problem was already reported, so we added your report to the same issue."
-                    : "Report submitted and saved successfully",
+                message: refusedCount > 0
+                    ? `${message.replace(/\.$/, "")}. A photo that may break the community guidelines was left out.`
+                    : message,
                 isMerged,
                 report: issue
             });
@@ -460,6 +506,16 @@ app.patch(
                 return res.status(400).json({
                     success: false,
                     message: "Unknown category"
+                });
+            }
+
+            if (
+                [updates.title, updates.description, updates.location]
+                    .some(text => hasOffensiveWords(text))
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: OFFENSIVE_TEXT_MESSAGE
                 });
             }
 
@@ -639,6 +695,47 @@ app.delete(
             return res.status(500).json({
                 success: false,
                 message: "Failed to delete issue"
+            });
+        }
+    }
+);
+
+// READ: The report of one month in Excel, made from the current data
+app.get(
+    "/api/monthly-report",
+    authenticateToken,
+    requireAdmin,
+    async (req, res) => {
+        try {
+            const month = parseMonth(req.query.month);
+
+            if (!month) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please choose a month."
+                });
+            }
+
+            // Loaded only when needed, to keep the server's memory use low
+            const { createWorkbook } = require("./services/monthlyReportExcel");
+            const file = await createWorkbook(
+                createMonthlyReport(await getAllIssues(), month)
+            );
+
+            return res
+                .set({
+                    "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "Content-Disposition": `attachment; filename="Campus issues ${month.name}.xlsx"`,
+                    "Cache-Control": "no-store"
+                })
+                .send(file);
+
+        } catch (error) {
+            console.error("Monthly report error:", error.message);
+
+            return res.status(500).json({
+                success: false,
+                message: "Failed to make the report"
             });
         }
     }

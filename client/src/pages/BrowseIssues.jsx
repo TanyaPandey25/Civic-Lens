@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import IssueCard from "../components/IssueCard";
+import MonthlyReport from "../components/admin/MonthlyReport";
 import { API } from "../config/api";
 import { useAuth } from "../context/AuthContext";
 import { matchesSearch } from "../utils/searchIssues";
@@ -231,6 +232,10 @@ function BrowseIssues() {
                                 : "REPORTED ISSUES"}
                     </span>
                 </div>
+
+                {isAdmin && !loading && !error && (
+                    <MonthlyReport issues={issues} />
+                )}
 
                 <button
                     type="button"

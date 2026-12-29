@@ -1,5 +1,6 @@
 
 import { createContext, useContext, useState } from "react";
+import { clearDrafts } from "../hooks/useDraft";
 
 const AuthContext = createContext(null);
 
@@ -25,6 +26,9 @@ export function AuthProvider({ children }) {
         // Emergencies are shown again after every login
         sessionStorage.removeItem("civiclens-dismissed-emergencies");
 
+        // The next person must not see what someone else was typing
+        clearDrafts();
+
         setUser(userData);
         setToken(authToken);
     };
@@ -33,6 +37,8 @@ export function AuthProvider({ children }) {
     const logout = () => {
         localStorage.removeItem("civiclens-user");
         localStorage.removeItem("civiclens-token");
+
+        clearDrafts();
 
         setUser(null);
         setToken("");

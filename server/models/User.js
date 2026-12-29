@@ -23,10 +23,24 @@ const userSchema = new mongoose.Schema(
 
         password: {
             type: String,
-            required: true,
+            // People who sign in with Google have no password here
+            required() {
+                return !this.googleId;
+            },
             minlength: 8,
             select: false
         },
+
+        // The account's own number at Google. It stays the same even when
+        // the email address changes.
+        googleId: {
+            type: String,
+            unique: true,
+            sparse: true
+        },
+
+        // When this account first signed in with Google
+        googleLinkedAt: Date,
 
         role: {
             type: String,
@@ -54,7 +68,7 @@ const userSchema = new mongoose.Schema(
 
 // Hash password before saving
 userSchema.pre("save", async function () {
-    if (!this.isModified("password")) {
+    if (!this.isModified("password") || !this.password) {
         return;
     }
 

@@ -996,6 +996,26 @@ textarea {
   resize: vertical;
 }
 
+/* The browser puts its own arrow right against the border, so dropdowns
+   draw their own with the same space as the text has on the left */
+select {
+  padding-right: 42px;
+  text-overflow: ellipsis;
+
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23355B52' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  background-size: 18px;
+}
+
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
+    background-image: none;
+  }
+}
+
 .optional-text {
   color: var(--text-subtle);
   font-weight: 400;
@@ -1502,6 +1522,7 @@ hr {
   position: relative;
   padding-right: 35px;
   padding-bottom: 25px;
+  border-bottom: 1px solid var(--border);
 }
 
 .help-modal-eyebrow {
@@ -1556,9 +1577,61 @@ hr {
 /* FAQ list */
 
 .help-faq-list {
+  min-height: 0;
+  /* Moves the scroll bar into the empty space beside the questions */
+  margin-right: -25px;
+  padding-right: 11px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* A thin bar without arrows for everything that scrolls inside the page.
+   Its colour follows the text, and the see-through edge around it keeps
+   it away from the border. */
+:is(.help-faq-list, .notification-list, .emergency-list, .nav-links) {
   overscroll-behavior: contain;
-  border-top: 1px solid var(--border);
+}
+
+:is(.help-faq-list, .notification-list, .emergency-list, .nav-links, .statistics-chart-scroll, textarea)::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+:is(.help-faq-list, .notification-list, .emergency-list, .nav-links, .statistics-chart-scroll, textarea)::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:is(.help-faq-list, .notification-list, .emergency-list, .nav-links, .statistics-chart-scroll, textarea)::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, currentColor 38%, transparent);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 7px;
+}
+
+:is(.help-faq-list, .notification-list, .emergency-list, .nav-links, .statistics-chart-scroll, textarea)::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, currentColor 60%, transparent);
+}
+
+/* Otherwise white in dark mode, beside the handle that resizes the box */
+textarea::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox does not know the rules above */
+@supports not selector(::-webkit-scrollbar) {
+  :is(.help-faq-list, .notification-list, .emergency-list, .nav-links, .statistics-chart-scroll, textarea) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, currentColor 38%, transparent) transparent;
+  }
+}
+
+/* The page behind a popup stays where it is, without jumping sideways */
+html:has(.help-modal, .emergency-alert) {
+  scrollbar-gutter: stable;
+}
+
+html:has(.help-modal, .emergency-alert) body {
+  overflow: hidden;
 }
 
 .help-faq-item {
@@ -1663,6 +1736,11 @@ hr {
   .help-modal {
     padding: 25px 21px;
     max-height: 88vh;
+  }
+
+  .help-faq-list {
+    margin-right: -18px;
+    padding-right: 4px;
   }
 
   .help-modal-header h2 {
@@ -1817,11 +1895,15 @@ hr {
 :root[data-theme="dark"] .typing-line,
 :root[data-theme="dark"] .demo-input,
 :root[data-theme="dark"] input,
-:root[data-theme="dark"] textarea,
-:root[data-theme="dark"] select {
+:root[data-theme="dark"] textarea {
   color: var(--text);
   background: #1B302B;
   border-color: var(--border-strong);
+}
+
+:root[data-theme="dark"] select {
+  background-color: #1B302B;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B9CCBF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 :root[data-theme="dark"] .demo-window-top {
@@ -2698,7 +2780,7 @@ hr {
 
 .filter-field select {
     min-height: 50px;
-    padding: 11px 14px;
+    padding: 11px 42px 11px 14px;
     font-size: 15px;
 }
 

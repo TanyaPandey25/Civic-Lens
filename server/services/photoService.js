@@ -1,7 +1,9 @@
 const sharp = require("sharp");
 
 const Photo = require("../models/Photo");
-const { findUnrelatedSubject } = require("../vision/photoModel");
+const { translateKannada } = require("../nlp/kannada");
+const { isExplicit } = require("../vision/explicitModel");
+const { findWrongSubject } = require("../vision/photoModel");
 
 const PHOTO_PATH = "/api/photos/";
 
@@ -81,7 +83,7 @@ const getDateTaken = (exif) => {
     return match ? new Date(+match[1], match[2] - 1, +match[3]) : null;
 };
 
-// Give up on the model rather than keep a student waiting
+// Give up on a model rather than keep a student waiting
 const withTimeout = (promise) =>
     Promise.race([
         promise,
@@ -115,8 +117,17 @@ const preparePhoto = async (file) => {
     }
 };
 
+// The answer of a photo model, or null when it fails or takes too long
+const ask = (answer) =>
+    withTimeout(
+        answer.catch(error => {
+            console.error("Photo check failed:", error.message);
+            return null;
+        })
+    );
+
 // Why a photo may not show the reported problem, or null when it seems fine
-const findProblem = async (photo, { description, knownFingerprints, earlier }) => {
+const findProblem = async (photo, { subject, knownFingerprints, earlier }) => {
     const { data, metadata, fingerprint } = photo;
 
     const { channels } = await sharp(data).stats();
@@ -152,19 +163,42 @@ const findProblem = async (photo, { description, knownFingerprints, earlier }) =
         return `This photo was taken on ${day}, so it may be out of date.`;
     }
 
-    const subject = await withTimeout(
-        findUnrelatedSubject(data, description).catch(error => {
-            console.error("Photo check failed:", error.message);
-            return null;
-        })
-    );
-
     return subject
         ? `This looks like ${subject}, not a campus problem.`
         : null;
 };
 
-// Prepares the uploaded photos and looks for ones that may be false. Photos
+// Looks at what a photo shows. "warning" says why it may be false, and
+// "isOffensive" that it breaks the community guidelines.
+const checkPhoto = async (photo, description, context) => {
+    if (await ask(isExplicit(photo.data))) {
+        return {
+            isOffensive: true,
+            warning: "This photo may show nudity or something sexual."
+        };
+    }
+
+    const wrong = await ask(
+        findWrongSubject(photo.data, translateKannada(description))
+    );
+
+    if (wrong?.isOffensive) {
+        return {
+            isOffensive: true,
+            warning: `This photo may show ${wrong.subject}.`
+        };
+    }
+
+    return {
+        isOffensive: false,
+        warning: await findProblem(photo, {
+            ...context,
+            subject: wrong?.subject
+        })
+    };
+};
+
+// Prepares the uploaded photos and looks for false or offensive ones. Photos
 // are handled one at a time to keep memory use low.
 const inspectPhotos = async (files, description) => {
     const known = await Photo.find().select("fingerprint").lean();
@@ -175,13 +209,13 @@ const inspectPhotos = async (files, description) => {
         const photo = await preparePhoto(file.buffer);
 
         photo.fingerprint = await getFingerprint(photo.data);
-        photo.warning = await findProblem(photo, {
-            description,
+
+        const result = await checkPhoto(photo, description, {
             knownFingerprints,
             earlier: photos.map(item => item.fingerprint)
         });
 
-        photos.push(photo);
+        photos.push({ ...photo, ...result });
     }
 
     return photos;

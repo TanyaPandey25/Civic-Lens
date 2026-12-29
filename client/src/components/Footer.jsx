@@ -33,6 +33,16 @@ const faqs = [
             "CivicLens checks whether a photo is blank, old, already used in another report, or shows something unrelated. The check can be wrong, so you can still submit the photo. Management will see that it needs checking."
     },
     {
+        question: "Which languages can I write in?",
+        answer:
+            "English, or Hindi and Kannada typed in English letters, such as \"pankha kharab hai\" or \"fan kelsa madtilla\". You can mix them too."
+    },
+    {
+        question: "What am I not allowed to post?",
+        answer:
+            "Swear words, insults, hate, threats, and nude, sexual or gory photos. Such reports have to be changed before they are posted. The Community Guidelines page at the bottom of the site has the full list."
+    },
+    {
         question: "Can I browse issues without logging in?",
         answer:
             "Yes. You can explore reported campus issues and view their details without logging in. You need a student account to submit a report."
@@ -149,6 +159,12 @@ function Footer() {
                                     <Link to="/my-reports">My Reports</Link>
                                 </li>
                             )}
+
+                            <li>
+                                <Link to="/guidelines">
+                                    Community Guidelines
+                                </Link>
+                            </li>
 
                             {!isAuthenticated && (
                                 <>

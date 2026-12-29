@@ -4,7 +4,11 @@
 const fs = require("fs");
 const path = require("path");
 
-const { PROBLEM_PHOTOS, UNRELATED_PHOTOS } = require("../vision/photoLabels");
+const {
+    OFFENSIVE_PHOTOS,
+    PROBLEM_PHOTOS,
+    UNRELATED_PHOTOS
+} = require("../vision/photoLabels");
 
 const MODEL = "Xenova/mobileclip_s0";
 
@@ -21,7 +25,8 @@ async function build() {
 
     const labels = [
         ...PROBLEM_PHOTOS,
-        ...UNRELATED_PHOTOS.flatMap(item => item.labels)
+        ...UNRELATED_PHOTOS.flatMap(item => item.labels),
+        ...OFFENSIVE_PHOTOS.flatMap(item => item.labels)
     ];
 
     const { text_embeds: output } = await model(

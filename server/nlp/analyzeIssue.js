@@ -1,11 +1,12 @@
 const { CONCEPTS } = require("./lexicon");
 const { extractFeatures } = require("./text");
 const { classify } = require("./classifier");
+const { translateKannada } = require("./kannada");
 
 const SEVERITY_RANK = { Low: 0, Medium: 1, High: 2 };
 
 // Increase this when the analysis changes, so saved reports are analysed again
-const ANALYSIS_VERSION = 4;
+const ANALYSIS_VERSION = 5;
 
 const EMERGENCY_THRESHOLD = 0.4;
 const UNCERTAIN_THRESHOLD = 0.3;
@@ -40,8 +41,8 @@ const isPlainReport = ({ concepts, isDenial, isExplained }) => {
 
 // Works out category and severity from the known words and phrases.
 // emergencyScore is the language model's opinion, or null without the model.
-const analyzeWords = (description, emergencyScore = null) => {
-    const { concepts } = extractFeatures(description);
+const analyzeWords = (report, emergencyScore = null) => {
+    const { concepts } = extractFeatures(translateKannada(report));
     const scores = new Map();
 
     let severity = "Low";
@@ -174,8 +175,11 @@ const analyzeText = async (description) => {
 };
 
 // The full analysis, with any second problem the report mentions
-const analyzeIssue = async (description) =>
-    withOtherCategories(await analyzeText(description), description);
+const analyzeIssue = async (report) => {
+    const description = translateKannada(report);
+
+    return withOtherCategories(await analyzeText(description), description);
+};
 
 module.exports = {
     ANALYSIS_VERSION,

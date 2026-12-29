@@ -131,7 +131,7 @@ const CONCEPTS = {
         "sick after eating"
     ]),
     violence: emergency("Safety", "Threat to personal safety", [
-        "assault", "knife", "weapon", "gun", "pistol", "gunshot",
+        "assault", "knife", "chaku", "weapon", "gun", "pistol", "gunshot",
         "shooting at", "stabbed", "stabbing", "attack", "attacked", "beating", "beaten up", "threatening",
         "threatened", "threat", "molested", "molesting", "molestation",
         "rape", "raped", "kidnap", "kidnapped", "abducted", "hostage",
@@ -418,7 +418,7 @@ const FILLERS = [
     "on", "at", "for", "with", "and", "or", "has", "have", "had", "please",
     "very", "just", "only", "still", "again", "now", "today", "yesterday",
     "some", "any", "one", "small", "minor", "sir", "madam", "kindly", "near",
-    "sign", "signs", "class", "classroom", "room", "lab", "block", "floor",
+    "sign", "signs", "cr", "class", "classroom", "room", "lab", "block", "floor",
     "building", "corridor", "campus", "college", "hall",
     "canteen", "library", "hostel", "gate", "garden", "ground", "office",
     "hai", "hain", "ho", "raha", "rahi", "rahe", "aa", "gaya", "gayi", "me",

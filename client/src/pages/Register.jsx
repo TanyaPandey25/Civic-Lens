@@ -11,15 +11,17 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { API } from "../config/api";
+import { useDraft } from "../hooks/useDraft";
 import CampusScene from "../components/CampusScene";
+import GoogleSignIn from "../components/GoogleSignIn";
 
 
 function Register() {
     const navigate = useNavigate();
     const { login } = useAuth();
 
-    const [name, setName] = useState("");
-    const [email, setEmail] = useState("");
+    const [name, setName] = useDraft("register-name", "");
+    const [email, setEmail] = useDraft("register-email", "");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
@@ -206,6 +208,13 @@ function Register() {
                         </button>
                     </div>
 
+                    <p className="field-note">
+                        By creating an account you agree to follow our{" "}
+                        <Link to="/guidelines">
+                            community guidelines
+                        </Link>.
+                    </p>
+
                     <button
                         type="submit"
                         className="primary-button full-width"
@@ -222,6 +231,8 @@ function Register() {
                         {message}
                     </p>
                 )}
+
+                <GoogleSignIn text="signup_with" onError={setMessage} />
 
                 <p className="auth-switch">
                     Already have an account?

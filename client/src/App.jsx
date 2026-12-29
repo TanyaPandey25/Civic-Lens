@@ -18,6 +18,7 @@ import IssueDetails from "./pages/IssueDetails";
 import MyReports from "./pages/MyReports";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import Guidelines from "./pages/Guidelines";
 import NotFound from "./pages/NotFound";
 
 
@@ -79,6 +80,7 @@ function App() {
 
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
+                    <Route path="/guidelines" element={<Guidelines />} />
 
 
                     <Route path="*" element={<NotFound />} />

@@ -105,3 +105,9 @@ test("an old photo is questioned", async () => {
     const [photo] = await inspect(old);
     assert.match(photo.warning, /4 March 2023/);
 });
+
+test("an ordinary photo is not called offensive", async () => {
+    const [photo] = await inspect(picture);
+
+    assert.equal(photo.isOffensive, false);
+});

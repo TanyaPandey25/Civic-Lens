@@ -228,7 +228,10 @@ const readClause = (clause) => {
                 isDirect = false;
             }
 
-            if (!fillers.has(word)) {
+            // Room and floor numbers, such as "203" and "3rd"
+            const isNumber = /^\d+(st|nd|rd|th)?$/.test(word);
+
+            if (!fillers.has(word) && !isNumber) {
                 isDirect = false;
                 unexplained.add(i);
             }

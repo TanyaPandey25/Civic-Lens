@@ -740,7 +740,9 @@
 }
 
 .statistics-chart-scroll {
+    padding-bottom: 6px;
     overflow-x: auto;
+    color: #F5F7F4;
 }
 
 .statistics-bars {

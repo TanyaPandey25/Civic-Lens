@@ -5,6 +5,7 @@
 const { CONCEPTS } = require("./lexicon");
 const { extractFeatures } = require("./text");
 const { cosineSimilarity, embed } = require("./embeddings");
+const { translateKannada } = require("./kannada");
 
 const WORD_THRESHOLD = 0.55;
 const MEANING_THRESHOLD = 0.6;
@@ -179,20 +180,25 @@ const isSamePlace = (first, second) => {
 
 // Returns the candidate issue that best matches, or null
 const findDuplicate = async (report, candidates) => {
+    const description = translateKannada(report.description);
+    const descriptions = candidates.map(issue =>
+        translateKannada(issue.description)
+    );
+
     const wordSimilarity = createWordSimilarity([
-        report.description,
-        ...candidates.map(issue => issue.description)
+        description,
+        ...descriptions
     ]);
 
     let best = null;
     let bestScore = 0;
 
-    for (const issue of candidates) {
+    for (const [index, issue] of candidates.entries()) {
         if (!isSamePlace(report.location, issue.location)) continue;
 
         const score = await compare(
-            report.description,
-            issue.description,
+            description,
+            descriptions[index],
             wordSimilarity
         );
 

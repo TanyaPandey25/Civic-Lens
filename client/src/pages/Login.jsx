@@ -12,6 +12,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { API } from "../config/api";
 import CampusScene from "../components/CampusScene";
+import GoogleSignIn from "../components/GoogleSignIn";
 
 
 function Login() {
@@ -144,6 +145,8 @@ function Login() {
                         {message}
                     </p>
                 )}
+
+                <GoogleSignIn onError={setMessage} />
 
                 <p className="auth-switch">
                     New to CivicLens?

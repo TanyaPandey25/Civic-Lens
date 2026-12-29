@@ -47,6 +47,13 @@ const loginLimit = [
     createLoginLimit(25, getEmail)
 ];
 
+const googleLimit = createLimit({
+    minutes: 15,
+    limit: 60,
+    message: "Too many failed Google sign-ins from this network.",
+    skipSuccessfulRequests: true
+});
+
 const registerLimit = createLimit({
     minutes: 60,
     limit: 60,
@@ -67,4 +74,10 @@ const supportLimit = createLimit({
     keyGenerator: byAccount
 });
 
-module.exports = { loginLimit, registerLimit, reportLimit, supportLimit };
+module.exports = {
+    googleLimit,
+    loginLimit,
+    registerLimit,
+    reportLimit,
+    supportLimit
+};

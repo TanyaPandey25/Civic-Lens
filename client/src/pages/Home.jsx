@@ -1,13 +1,27 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+    Suspense,
+    lazy,
+    useEffect,
+    useMemo,
+    useRef,
+    useState
+} from "react";
 import { ClipboardList } from "lucide-react";
 
-import HeroLedge from "../components/home/HeroLedge";
-import HeroTrees from "../components/home/HeroTrees";
 import AboutSection from "../components/home/AboutSection";
 import HowItWorksSection from "../components/home/HowItWorksSection";
 import IssueFeedSection from "../components/home/IssueFeedSection";
 import AnalyticsSection from "../components/home/AnalyticsSection";
 import { useIssues } from "../hooks/useIssues";
+
+// The 3D scenes need a lot of code, so only this page loads it, after the
+// text is on screen. They are decoration: if they fail to load, the page
+// simply goes without them.
+const loadScene = (load) =>
+    lazy(() => load().catch(() => ({ default: () => null })));
+
+const HeroLedge = loadScene(() => import("../components/home/HeroLedge"));
+const HeroTrees = loadScene(() => import("../components/home/HeroTrees"));
 
 const STATUSES = [
     "Reported",
@@ -185,7 +199,9 @@ function Home() {
             {/* HERO */}
 
             <section className="hero">
-                <HeroTrees />
+                <Suspense fallback={null}>
+                    <HeroTrees />
+                </Suspense>
 
                 <div className="hero-content">
                     <h1>
@@ -241,7 +257,9 @@ function Home() {
                 </div>
             </section>
 
-            <HeroLedge />
+            <Suspense fallback={null}>
+                <HeroLedge />
+            </Suspense>
 
             <AboutSection stats={stats} />
 

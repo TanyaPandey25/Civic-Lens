@@ -34,6 +34,8 @@ function AnalyticsSection({ stats, charts, isReady }) {
     const [activeBox, setActiveBox] = useState(null);
     const [opensBelow, setOpensBelow] = useState(false);
     const gridRef = useRef(null);
+    const popupRef = useRef(null);
+    const shouldReveal = useRef(false);
 
     // Open on whichever side of the box has more room
     const openChart = (id, box) => {
@@ -44,6 +46,14 @@ function AnalyticsSection({ stats, charts, isReady }) {
         setOpensBelow(spaceBelow > spaceAbove);
         setActiveBox(id);
     };
+
+    // On a small screen neither side may have enough room, so bring the whole
+    // chart into view. Not for a mouse, which would lose the box by scrolling.
+    useEffect(() => {
+        if (activeBox && shouldReveal.current) {
+            popupRef.current?.scrollIntoView({ block: "nearest" });
+        }
+    }, [activeBox]);
 
     // Close with Escape, or by tapping elsewhere on a touch screen
     useEffect(() => {
@@ -112,6 +122,7 @@ function AnalyticsSection({ stats, charts, isReady }) {
                                 key={id}
                                 onPointerEnter={event => {
                                     if (event.pointerType === "mouse") {
+                                        shouldReveal.current = false;
                                         openChart(id, event.currentTarget);
                                     }
                                 }}
@@ -130,6 +141,8 @@ function AnalyticsSection({ stats, charts, isReady }) {
                                         // A mouse has already opened it by hovering
                                         const isMouse =
                                             event.nativeEvent.pointerType === "mouse";
+
+                                        shouldReveal.current = !isMouse;
 
                                         if (isOpen && !isMouse) {
                                             setActiveBox(null);
@@ -152,6 +165,7 @@ function AnalyticsSection({ stats, charts, isReady }) {
                                 {isOpen && (
                                     <div
                                         id={`analytics-popup-${id}`}
+                                        ref={popupRef}
                                         className={`analytics-popup ${opensBelow ? "opens-below" : ""}`}
                                         role="region"
                                         aria-label={chartTitle}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Color, MathUtils, Object3D } from "three";
+import { Color, Object3D } from "three";
 
 import { useOnScreen, useReducedMotion } from "../../hooks/useMotion";
 import {
@@ -9,9 +9,11 @@ import {
     brickSize,
     getPalette,
     layBricks,
+    moveBrick,
     paintBrickTextures,
-    settle
+    pushTowards
 } from "./brickLayout";
+import WallFlowers from "./WallFlowers";
 
 const CAMERA_DISTANCE = 600;
 const TEXTURES = [0, 1, 2];
@@ -46,14 +48,18 @@ function Bricks({ seat, theme, isStill, pointer }) {
     const palette = getPalette(theme);
     const size = useMemo(() => brickSize(width), [width]);
 
-    const groups = useMemo(() => {
-        const bricks = layBricks(width, height, seat);
+    const allBricks = useMemo(
+        () => layBricks(width, height, seat),
+        [width, height, seat]
+    );
 
-        return TEXTURES.map(texture => ({
-            bricks: bricks.filter(brick => brick.texture === texture),
-            pushes: new Float32Array(bricks.length)
-        }));
-    }, [width, height, seat]);
+    const groups = useMemo(
+        () => TEXTURES.map(texture => ({
+            bricks: allBricks.filter(brick => brick.texture === texture),
+            pushes: new Float32Array(allBricks.length)
+        })),
+        [allBricks]
+    );
 
     const textures = useMemo(
         () => paintBrickTextures(size, palette),
@@ -68,6 +74,7 @@ function Bricks({ seat, theme, isStill, pointer }) {
     const tools = useMemo(() => ({
         dummy: new Object3D(),
         colour: new Color(),
+        motion: {},
         shades: palette.bricks.map(shade => new Color(shade)),
         lit: new Color(palette.lit),
         glow: new Color(palette.glow),
@@ -79,47 +86,32 @@ function Bricks({ seat, theme, isStill, pointer }) {
         elapsed.current += Math.min(delta, 0.1);
 
         const time = isStill ? 60 : elapsed.current;
-        const { dummy, colour, shades, lit, glow, white } = tools;
+        const { dummy, colour, motion, shades, lit, glow, white } = tools;
 
         groups.forEach(({ bricks, pushes }, texture) => {
             const mesh = meshes.current[texture];
             if (!mesh) return;
 
             bricks.forEach((brick, index) => {
-                const laid = MathUtils.clamp((time - brick.delay) / 0.55, 0, 1);
-
-                // A slow ripple travels along the wall
-                const ripple = isStill
-                    ? 0
-                    : Math.max(
-                        0,
-                        Math.sin(brick.x * 0.0065 + brick.row * 0.55 - time * 0.8)
-                    ) ** 4;
-
-                // Bricks near the cursor lean out to meet it
-                const distance = Math.hypot(
-                    brick.x - pointer.current.x,
-                    brick.y - pointer.current.y
+                pushes[index] = pushTowards(
+                    brick,
+                    pointer.current,
+                    pushes[index],
+                    isStill,
+                    delta
                 );
-                const target = isStill ? 0 : Math.exp(-((distance / 95) ** 2));
-                pushes[index] = MathUtils.damp(pushes[index], target, 5, delta);
 
-                const out =
-                    (ripple * 9 + pushes[index] * 20) * brick.freedom;
-
-                const loose = brick.isLoose
-                    ? MathUtils.smoothstep(
-                        Math.sin(time * 0.45 + brick.phase),
-                        -0.75,
-                        -0.2
-                    )
-                    : 1;
-
-                const scale = Math.max(0.0001, settle(laid) * loose);
+                const { rise, out, scale } = moveBrick(
+                    brick,
+                    time,
+                    pushes[index],
+                    isStill,
+                    motion
+                );
 
                 dummy.position.set(
                     brick.x,
-                    brick.y + (1 - laid) * 46,
+                    brick.y + rise,
                     out - size.depth / 2
                 );
                 dummy.scale.set(scale, scale, scale);
@@ -179,6 +171,14 @@ function Bricks({ seat, theme, isStill, pointer }) {
                     ))}
                 </instancedMesh>
             ))}
+
+            <WallFlowers
+                bricks={allBricks}
+                width={width}
+                theme={theme}
+                isStill={isStill}
+                pointer={pointer}
+            />
 
             {width > 650 && !isStill && (
                 <Sparks width={width} colour={palette.glow} />

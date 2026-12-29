@@ -1,0 +1,63 @@
+/* =====================================================
+   SIGN IN WITH GOOGLE, under the login and sign-up forms
+===================================================== */
+
+.google-sign-in {
+    margin-top: 20px;
+}
+
+.google-divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.google-divider::before,
+.google-divider::after {
+    flex: 1;
+    height: 1px;
+    content: "";
+    background: var(--border);
+}
+
+/* Google draws the button. The room for it is kept, so nothing jumps. */
+.google-button {
+    display: flex;
+    justify-content: center;
+    min-height: 44px;
+
+    /* Otherwise the browser paints a white box around it in dark mode */
+    color-scheme: light;
+}
+
+.google-button[hidden] {
+    display: none;
+}
+
+.google-status {
+    min-height: 44px;
+    text-align: center;
+    line-height: 44px;
+}
+
+.google-note {
+    margin-top: 10px;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.google-note a {
+    color: var(--teal);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+:root[data-theme="dark"] .google-note a {
+    color: var(--jade);
+}

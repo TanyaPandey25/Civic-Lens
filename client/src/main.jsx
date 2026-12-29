@@ -12,6 +12,7 @@ import "./styles/trees.css";
 import "./styles/peeking.css";
 import "./styles/issues.css";
 import "./styles/admin.css";
+import "./styles/google.css";
 import "./styles/theme.css";
 import "./styles/footer.css";
 import "./styles/logo.css";

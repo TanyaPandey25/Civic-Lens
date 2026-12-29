@@ -1,4 +1,10 @@
-import { CanvasTexture, Color, NearestFilter, SRGBColorSpace } from "three";
+import {
+    CanvasTexture,
+    Color,
+    MathUtils,
+    NearestFilter,
+    SRGBColorSpace
+} from "three";
 
 // Heights in pixels. The wall is drawn at one unit per pixel.
 export const SPACE_ABOVE = 96;
@@ -38,6 +44,42 @@ export const noise = (a, b, seed = 0) => {
 export const settle = (progress) => {
     const p = progress - 1;
     return 1 + 2.2 * p * p * p + 1.2 * p * p;
+};
+
+// How far a brick is laid, how far it leans out and how big it is right now.
+// push: how close the cursor is, from 0 to 1
+export function moveBrick(brick, time, push, isStill, motion) {
+    const laid = MathUtils.clamp((time - brick.delay) / 0.55, 0, 1);
+
+    // A slow ripple travels along the wall
+    const ripple = isStill
+        ? 0
+        : Math.max(
+            0,
+            Math.sin(brick.x * 0.0065 + brick.row * 0.55 - time * 0.8)
+        ) ** 4;
+
+    const loose = brick.isLoose
+        ? MathUtils.smoothstep(
+            Math.sin(time * 0.45 + brick.phase),
+            -0.75,
+            -0.2
+        )
+        : 1;
+
+    motion.rise = (1 - laid) * 46;
+    motion.out = (ripple * 9 + push * 20) * brick.freedom;
+    motion.scale = Math.max(0.0001, settle(laid) * loose);
+
+    return motion;
+}
+
+// Bricks near the cursor lean out to meet it
+export const pushTowards = (brick, pointer, push, isStill, delta) => {
+    const distance = Math.hypot(brick.x - pointer.x, brick.y - pointer.y);
+    const target = isStill ? 0 : Math.exp(-((distance / 95) ** 2));
+
+    return MathUtils.damp(push, target, 5, delta);
 };
 
 // How many rows rise above the ledge, leaving the seat and the text clear

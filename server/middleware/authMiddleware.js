@@ -30,6 +30,14 @@ const authenticateToken = async (req, res, next) => {
             });
         }
 
+        // Logins from before the owner proved the account is theirs
+        if (decoded.iat * 1000 < (user.googleLinkedAt?.getTime() || 0)) {
+            return res.status(401).json({
+                success: false,
+                message: "Please log in again."
+            });
+        }
+
         req.user = {
             id: user._id.toString(),
             name: user.name,

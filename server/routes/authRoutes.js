@@ -3,7 +3,14 @@ const express = require("express");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { findDepartment } = require("../config/departments");
-const { loginLimit, registerLimit } = require("../middleware/rateLimits");
+const { GOOGLE_CLIENT_ID } = require("../config/google");
+const {
+    googleLimit,
+    loginLimit,
+    registerLimit
+} = require("../middleware/rateLimits");
+const { verifyGoogleSignIn } = require("../services/googleService");
+const { hasOffensiveWords } = require("../moderation/offensiveWords");
 
 const router = express.Router();
 
@@ -54,6 +61,13 @@ router.post("/register", registerLimit, async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: "Name is required."
+            });
+        }
+
+        if (hasOffensiveWords(cleanName, { isName: true })) {
+            return res.status(400).json({
+                success: false,
+                message: "Please enter your real name, without offensive words."
             });
         }
 
@@ -152,6 +166,13 @@ router.post("/login", loginLimit, async (req, res) => {
             });
         }
 
+        if (!user.password) {
+            return res.status(401).json({
+                success: false,
+                message: "This account uses Google. Please use the Sign in with Google button."
+            });
+        }
+
         const isPasswordValid =
             await user.comparePassword(password);
 
@@ -173,6 +194,112 @@ router.post("/login", loginLimit, async (req, res) => {
 
     } catch (error) {
         console.error("Login error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Login failed. Please try again."
+        });
+    }
+});
+
+// The account of someone whom Google has identified. Makes a student account
+// the first time. Returns null when the address already belongs to another
+// Google account.
+const findGoogleUser = async ({ googleId, email, name }) => {
+    const knownUser = await User.findOne({ googleId });
+
+    if (knownUser) return knownUser;
+
+    // Login passes count whole seconds
+    const googleLinkedAt = new Date(Math.floor(Date.now() / 1000) * 1000);
+    const user = await User.findOne({ email }).select("+password");
+
+    if (!user) {
+        try {
+            return await User.create({
+                name, email, googleId, googleLinkedAt, role: "STUDENT"
+            });
+        } catch (error) {
+            // A second click arrived while the first was making the account
+            if (error.code === 11000) return User.findOne({ googleId });
+
+            throw error;
+        }
+    }
+
+    if (user.googleId) return user.googleId === googleId ? user : null;
+
+    user.googleId = googleId;
+    user.googleLinkedAt = googleLinkedAt;
+
+    // Sign-up never checked who owned the address, so a stranger may have
+    // chosen this password. Admin passwords are set by the college.
+    if (user.role === "STUDENT") user.password = undefined;
+
+    return user.save();
+};
+
+// SIGN IN WITH A COLLEGE GOOGLE ACCOUNT
+router.post("/google", googleLimit, async (req, res) => {
+    try {
+        const { credential } = req.body || {};
+
+        if (!GOOGLE_CLIENT_ID) {
+            return res.status(503).json({
+                success: false,
+                message: "Signing in with Google is not available yet."
+            });
+        }
+
+        if (typeof credential !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Google sign-in failed. Please try again."
+            });
+        }
+
+        let account;
+
+        try {
+            account = await verifyGoogleSignIn(credential);
+        } catch (error) {
+            // The rest of the message can hold the person's details
+            console.error(
+                "Google sign-in refused:",
+                error.message.split(":")[0]
+            );
+
+            return res.status(401).json({
+                success: false,
+                message: "Google sign-in failed. Please try again."
+            });
+        }
+
+        if (!account) {
+            return res.status(403).json({
+                success: false,
+                message: "Please choose your college Google account, which ends in @bmsce.ac.in."
+            });
+        }
+
+        const user = await findGoogleUser(account);
+
+        if (!user) {
+            return res.status(409).json({
+                success: false,
+                message: "This email is linked to a different Google account. Please contact an administrator."
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: "Login successful.",
+            token: generateToken(user),
+            user: formatUser(user)
+        });
+
+    } catch (error) {
+        console.error("Google login error:", error.message);
 
         return res.status(500).json({
             success: false,

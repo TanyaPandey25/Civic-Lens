@@ -4,6 +4,7 @@ import axios from "axios";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { API } from "../config/api";
+import { useDraft } from "../hooks/useDraft";
 import LocationPicker from "../components/LocationPicker";
 import { EMPTY_PLACE, formatPlace } from "../data/campusPlaces";
 import { shrinkImage } from "../utils/shrinkImage";
@@ -30,18 +31,32 @@ const ALLOWED_TYPES = [
 function ReportIssue() {
     const { token } = useAuth();
 
-    const [description, setDescription] = useState("");
-    const [place, setPlace] = useState(EMPTY_PLACE);
+    const [description, setDescription] = useDraft("report-description", "");
+    const [place, setPlace] = useDraft("report-place", EMPTY_PLACE);
     const location = formatPlace(place);
 
-    const [markedDangerous, setMarkedDangerous] = useState(false);
+    const [markedDangerous, setMarkedDangerous] = useDraft(
+        "report-dangerous",
+        false
+    );
 
-    const [images, setImages] = useState([]);
+    const [images, setImages] = useDraft("report-images", []);
     const [previewUrls, setPreviewUrls] = useState([]);
     const [isDragging, setIsDragging] = useState(false);
 
     // Why the server doubts each photo, in the same order as the photos
-    const [photoWarnings, setPhotoWarnings] = useState([]);
+    const [photoWarnings, setPhotoWarnings] = useDraft(
+        "report-photo-warnings",
+        []
+    );
+
+    // Whether each photo breaks the community guidelines
+    const [refusedPhotos, setRefusedPhotos] = useDraft(
+        "report-refused-photos",
+        []
+    );
+
+    const hasRefusedPhotos = refusedPhotos.some(Boolean);
     const hasPhotoWarnings = photoWarnings.some(Boolean);
 
     const [message, setMessage] = useState("");
@@ -126,6 +141,7 @@ function ReportIssue() {
         );
 
         setPhotoWarnings([]);
+        setRefusedPhotos([]);
         setMessage("");
     };
 
@@ -164,6 +180,12 @@ function ReportIssue() {
 
         setPhotoWarnings(previousWarnings =>
             previousWarnings.filter(
+                (_, index) => index !== indexToRemove
+            )
+        );
+
+        setRefusedPhotos(previousRefused =>
+            previousRefused.filter(
                 (_, index) => index !== indexToRemove
             )
         );
@@ -231,12 +253,14 @@ function ReportIssue() {
             setMarkedDangerous(false);
             setImages([]);
             setPhotoWarnings([]);
+            setRefusedPhotos([]);
 
             const input = document.getElementById("issue-image");
             if (input) input.value = "";
 
         } catch (error) {
             setPhotoWarnings(error.response?.data?.photoWarnings || []);
+            setRefusedPhotos(error.response?.data?.refusedPhotos || []);
 
             setMessage(
                 error.response?.data?.message ||
@@ -347,6 +371,13 @@ function ReportIssue() {
                                 }.`}
                         </p>
 
+                        <p className="field-note">
+                            Please follow our{" "}
+                            <Link to="/guidelines">
+                                community guidelines
+                            </Link>.
+                        </p>
+
                         <label
                             htmlFor="issue-dangerous"
                             className="danger-check"
@@ -441,9 +472,11 @@ function ReportIssue() {
                                         {images.map((image, index) => (
                                             <div
                                                 className={`image-preview-item ${
-                                                    photoWarnings[index]
-                                                        ? "is-doubtful"
-                                                        : ""
+                                                    refusedPhotos[index]
+                                                        ? "is-refused"
+                                                        : photoWarnings[index]
+                                                            ? "is-doubtful"
+                                                            : ""
                                                 }`}
                                                 key={`${image.name}-${index}`}
                                             >
@@ -479,7 +512,22 @@ function ReportIssue() {
 
                         </div>
 
-                        {hasPhotoWarnings && (
+                        {hasRefusedPhotos && (
+                            <p className="photo-check is-refused" role="alert">
+                                <TriangleAlert size={20} />
+                                <span>
+                                    <strong>
+                                        This can't be posted yet
+                                    </strong>
+                                    Remove the photos marked in red, as they
+                                    may break our community guidelines. If
+                                    this is a mistake, take a new photo that
+                                    shows only the problem.
+                                </span>
+                            </p>
+                        )}
+
+                        {hasPhotoWarnings && !hasRefusedPhotos && (
                             <p className="photo-check" role="alert">
                                 <TriangleAlert size={20} />
                                 <span>
@@ -496,11 +544,11 @@ function ReportIssue() {
                         <button
                             type="submit"
                             className="primary-button full-width"
-                            disabled={submitting}
+                            disabled={submitting || hasRefusedPhotos}
                         >
                             {submitting
                                 ? "Checking photos and submitting..."
-                                : hasPhotoWarnings
+                                : hasPhotoWarnings && !hasRefusedPhotos
                                     ? "Submit anyway"
                                     : "Submit report"
                             }

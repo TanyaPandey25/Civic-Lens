@@ -54,8 +54,10 @@
 
     width: min(410px, calc(100vw - 32px));
     max-height: min(620px, calc(100vh - 110px));
-    overflow-y: auto;
-    overscroll-behavior: contain;
+
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 
     background: var(--bg-raised);
     border: 1px solid var(--border-strong);
@@ -81,10 +83,19 @@
     }
 }
 
+.notification-list {
+    min-height: 0;
+    overflow: hidden auto;
+    color: var(--text);
+}
+
+/* Stops the bar before the round corner of the panel */
+.notification-list::-webkit-scrollbar-track {
+    margin-bottom: 8px;
+}
+
 .notification-panel header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
+    flex-shrink: 0;
 
     display: flex;
     align-items: center;
@@ -241,7 +252,11 @@
     max-height: calc(100vh - 48px);
     margin: auto;
     padding: 26px;
-    overflow-y: auto;
+
+    /* Only the list scrolls, so its bar stays inside the red box */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 
     color: #FFFFFF;
     background: #6E1B1B;
@@ -251,6 +266,10 @@
     animation:
         alertIn 380ms cubic-bezier(0.34, 1.5, 0.64, 1),
         alertGlow 1.5s ease-in-out 380ms infinite alternate;
+}
+
+.emergency-alert:focus {
+    outline: none;
 }
 
 .emergency-alert::backdrop {
@@ -300,9 +319,15 @@
     font-size: 14px;
 }
 
-.emergency-alert ul {
+.emergency-list {
     display: grid;
     gap: 12px;
+    min-height: 0;
+    /* The bar sits in the empty space beside the emergencies */
+    margin-right: -20px;
+    padding-right: 6px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
     list-style: none;
 }
 
@@ -354,12 +379,28 @@
 
 .emergency-dismiss {
     display: block;
+    flex-shrink: 0;
     margin: 18px auto 0;
     padding: 8px 14px;
     color: #FFD9D2;
     background: none;
     border: none;
     font-size: 14px;
+}
+
+@media (max-height: 520px) {
+    .emergency-alert {
+        max-height: calc(100vh - 20px);
+        padding-block: 14px 8px;
+    }
+
+    .emergency-alert header {
+        margin-bottom: 12px;
+    }
+
+    .emergency-dismiss {
+        margin-top: 6px;
+    }
 }
 
 .emergency-alert :focus-visible {
@@ -372,5 +413,58 @@
     .notification-panel li,
     .emergency-alert {
         animation: none;
+    }
+}
+
+/* ----- Monthly report, above the issues ----- */
+
+.monthly-report {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.monthly-report label {
+    margin: 0;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.monthly-report select {
+    width: auto;
+    min-height: 0;
+    align-self: stretch;
+    padding: 9px 38px 9px 12px;
+    background-position-x: right 11px;
+    font-size: 14px;
+}
+
+.monthly-report p {
+    flex-basis: 100%;
+    color: var(--danger);
+    font-size: 14px;
+    text-align: right;
+}
+
+@media (max-width: 760px) {
+    .directory-toolbar:has(.monthly-report) {
+        flex-wrap: wrap;
+    }
+
+    .monthly-report {
+        order: 1;
+        flex-basis: 100%;
+        justify-content: flex-start;
+    }
+
+    .monthly-report label {
+        flex-basis: 100%;
+    }
+
+    .monthly-report p {
+        text-align: left;
     }
 }

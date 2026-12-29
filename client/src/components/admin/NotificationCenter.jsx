@@ -155,21 +155,23 @@ function NotificationCenter() {
                         </button>
                     </header>
 
-                    <NotificationList
-                        title={department ? department.name : "All departments"}
-                        issues={own}
-                        emptyMessage="Nothing is waiting for you."
-                        onSelect={close}
-                    />
-
-                    {department && (
+                    <div className="notification-list">
                         <NotificationList
-                            title="Other departments"
-                            issues={others}
-                            emptyMessage="Nothing is waiting elsewhere."
+                            title={department ? department.name : "All departments"}
+                            issues={own}
+                            emptyMessage="Nothing is waiting for you."
                             onSelect={close}
                         />
-                    )}
+
+                        {department && (
+                            <NotificationList
+                                title="Other departments"
+                                issues={others}
+                                emptyMessage="Nothing is waiting elsewhere."
+                                onSelect={close}
+                            />
+                        )}
+                    </div>
                 </div>
             )}
 

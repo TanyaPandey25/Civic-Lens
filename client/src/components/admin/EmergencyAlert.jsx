@@ -11,6 +11,7 @@ function EmergencyAlert({ issues, onStartWork, onDismiss, onViewIssue }) {
     useEffect(() => {
         const dialog = dialogRef.current;
         dialog.showModal();
+        dialog.focus();
 
         return () => dialog.close();
     }, []);
@@ -31,6 +32,7 @@ function EmergencyAlert({ issues, onStartWork, onDismiss, onViewIssue }) {
         <dialog
             ref={dialogRef}
             className="emergency-alert"
+            tabIndex={-1}
             aria-labelledby="emergency-title"
             onCancel={event => {
                 event.preventDefault();
@@ -54,7 +56,7 @@ function EmergencyAlert({ issues, onStartWork, onDismiss, onViewIssue }) {
                 </div>
             </header>
 
-            <ul>
+            <ul className="emergency-list">
                 {issues.map(issue => (
                     <li key={issue.id}>
                         <strong>{issue.severityReason}</strong>

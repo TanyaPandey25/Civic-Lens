@@ -3,7 +3,11 @@
 const path = require("path");
 const sharp = require("sharp");
 
-const { PROBLEM_PHOTOS, UNRELATED_PHOTOS } = require("./photoLabels");
+const {
+    OFFENSIVE_PHOTOS,
+    PROBLEM_PHOTOS,
+    UNRELATED_PHOTOS
+} = require("./photoLabels");
 const LABEL_VECTORS = require("./photoLabels.json");
 
 const MODEL = "Xenova/mobileclip_s0";
@@ -27,7 +31,13 @@ const loadPhotoModel = () => {
             .then(async ({ CLIPVisionModelWithProjection, Tensor }) => ({
                 vision: await CLIPVisionModelWithProjection.from_pretrained(
                     MODEL,
-                    { dtype: "fp16", cache_dir: CACHE_DIR }
+                    {
+                        dtype: "fp16",
+                        cache_dir: CACHE_DIR,
+                        // More threads waste the hosting plan's little
+                        // processor time
+                        session_options: { intraOpNumThreads: 1 }
+                    }
                 ),
                 Tensor
             }))
@@ -84,9 +94,9 @@ const embedPhoto = async (image) => {
     return Array.from(output.data, value => value / length);
 };
 
-// The unrelated subject a photo shows, such as "food", or null when the
-// photo could show the problem in the description
-const findUnrelatedSubject = async (image, description = "") => {
+// What a photo seems to show instead of the problem in the description, as
+// { subject, isOffensive }. Returns null when the photo could be right.
+const findWrongSubject = async (image, description = "") => {
     const photo = await embedPhoto(image);
 
     if (!photo) return null;
@@ -104,10 +114,15 @@ const findUnrelatedSubject = async (image, description = "") => {
         labels.reduce((sum, label) => sum + weigh(label), 0);
 
     let fitting = totalOf(PROBLEM_PHOTOS);
-    let unrelated = 0;
-    let best = { weight: 0, subject: null };
+    let wrong = 0;
+    let best = { weight: 0 };
 
-    for (const { subject, labels, relevantWhen } of UNRELATED_PHOTOS) {
+    const subjects = [
+        ...UNRELATED_PHOTOS,
+        ...OFFENSIVE_PHOTOS.map(item => ({ ...item, isOffensive: true }))
+    ];
+
+    for (const { subject, labels, relevantWhen, isOffensive } of subjects) {
         const weight = totalOf(labels);
 
         if (relevantWhen.test(description)) {
@@ -115,13 +130,23 @@ const findUnrelatedSubject = async (image, description = "") => {
             continue;
         }
 
-        unrelated += weight;
-        if (weight > best.weight) best = { weight, subject };
+        wrong += weight;
+
+        if (weight > best.weight) {
+            best = { weight, subject, isOffensive: Boolean(isOffensive) };
+        }
     }
 
-    return unrelated / (unrelated + fitting) > UNRELATED_THRESHOLD
-        ? best.subject
-        : null;
+    const total = wrong + fitting;
+
+    if (wrong / total <= UNRELATED_THRESHOLD) return null;
+
+    // Refusing a photo needs more certainty than questioning it
+    return {
+        subject: best.subject,
+        isOffensive:
+            best.isOffensive && best.weight / total > UNRELATED_THRESHOLD
+    };
 };
 
-module.exports = { findUnrelatedSubject, loadPhotoModel, MODEL };
+module.exports = { findWrongSubject, loadPhotoModel, MODEL };
